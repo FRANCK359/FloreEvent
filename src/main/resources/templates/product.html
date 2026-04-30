@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${product.name} + ' - Flore Event Location'">Produit</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" href="/css/global-style.css"/>
+    <style>
+        .section { padding-top: calc(var(--nav-h) + 2rem); }
+        .product-detail {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+            gap: clamp(1.5rem, 3vw, 3rem);
+            background: white; border-radius: var(--radius-2xl);
+            padding: clamp(1.2rem, 2.5vw, 2rem); box-shadow: var(--shadow-lg);
+        }
+        .product-image-wrap {
+            border-radius: var(--radius-xl); overflow: hidden;
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            min-height: clamp(250px, 40vh, 400px); display: flex;
+            align-items: center; justify-content: center;
+        }
+        .product-image-wrap img { width: 100%; height: 100%; object-fit: cover; }
+        .product-name {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.5rem, 4vw, 2rem); color: var(--g900); margin-bottom: 0.5rem;
+        }
+        .product-cat { color: var(--g600); margin-bottom: 1rem; font-size: clamp(0.85rem, 1.2vw, 0.95rem); }
+        .product-price {
+            font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; color: var(--gold);
+            margin: 1rem 0;
+        }
+        .product-desc { color: var(--muted); line-height: 1.8; margin: 1rem 0; font-size: clamp(0.9rem, 1.3vw, 0.95rem); }
+        .stock-info {
+            background: #f0fdf4; padding: 1rem; border-radius: var(--radius);
+            margin: 1rem 0; border-left: 4px solid var(--g600);
+            font-size: clamp(0.85rem, 1.2vw, 0.95rem);
+        }
+        .stock-info.out-of-stock { background: #fee2e2; border-left-color: #ef4444; }
+        .btn-group { display: flex; gap: clamp(0.6rem, 1.5vw, 1rem); margin-top: 2rem; flex-wrap: wrap; }
+        .btn-cart-lg {
+            background: var(--g100); border: 2px solid var(--g200); color: var(--g700);
+            padding: clamp(0.6rem, 1vw, 0.8rem) clamp(1rem, 2vw, 1.5rem);
+            border-radius: var(--radius); cursor: pointer; font-weight: 600;
+            transition: var(--transition); font-size: clamp(0.85rem, 1.2vw, 0.95rem);
+        }
+        .btn-cart-lg:hover { background: var(--g200); transform: translateY(-2px); }
+        .btn-reserve-lg {
+            background: linear-gradient(135deg, var(--g700), var(--g600)); color: white;
+            padding: clamp(0.6rem, 1vw, 0.8rem) clamp(1.2rem, 2.5vw, 2rem);
+            border: none; border-radius: var(--radius); cursor: pointer;
+            font-weight: 600; transition: var(--transition);
+            font-size: clamp(0.85rem, 1.2vw, 0.95rem);
+        }
+        .btn-reserve-lg:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(6,95,70,0.3); }
+        .btn-reserve-lg.disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/" class="nav-brand"><div class="nav-brand-icon">🌸</div><div class="nav-brand-name">Flore<span>Event</span></div></a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="/">Accueil</a></li><li><a href="/products">Catalogue</a></li>
+        <li><a href="/categories">Catégories</a></li><li><a href="/reviews">Avis</a></li>
+        <li><a href="/contact">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+        <a href="/cart" class="nav-cart"><i class="fas fa-shopping-basket"></i><span class="cart-badge" th:text="${session.cartCount != null ? session.cartCount : 0}">0</span></a>
+        <div th:if="${#authorization.expression('!isAuthenticated()')}" class="nav-auth-btns"><a href="/login"><button class="btn-nav-login">Connexion</button></a></div>
+        <div th:if="${#authorization.expression('isAuthenticated()')}">
+            <a href="/dashboard"><button class="btn-nav-login">Mon compte</button></a>
+            <form th:action="@{/logout}" method="post" style="display:inline"><button type="submit" class="btn-nav-login"><i class="fas fa-sign-out-alt"></i></button></form>
+        </div>
+        <button class="burger" id="burgerBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+<div class="nav-overlay" id="navOverlay"></div>
+
+<section class="section">
+    <div class="container">
+        <div class="product-detail">
+            <div class="product-image-wrap">
+                <img th:if="${product.image != null}" th:src="@{/uploads/{img}(img=${product.image})}" th:alt="${product.name}"/>
+                <span th:unless="${product.image != null}" style="font-size:5rem">🎪</span>
+            </div>
+            <div>
+                <span th:if="${product.onSale}" class="badge-sale">-<span th:text="${product.discountPercent}">0</span>% PROMO</span>
+                <h1 class="product-name" th:text="${product.name}">Nom produit</h1>
+                <div class="product-cat" th:if="${product.category != null}"><i class="fas fa-tag"></i> <span th:text="${product.category.name}">Catégorie</span></div>
+                <div class="product-price">
+                    <span th:if="${product.onSale}" class="price-original" th:text="${'€' + #numbers.formatDecimal(product.price, 1, 2)}">€0</span>
+                    <span th:text="${'€' + #numbers.formatDecimal(product.displayPrice, 1, 2)} + '/jour'">€0/jour</span>
+                </div>
+                <div class="product-desc" th:utext="${product.description != null ? #strings.replace(product.description, '\n', '<br/>') : 'Aucune description disponible'}">Description</div>
+                <div class="stock-info" th:classappend="${!product.available} ? 'out-of-stock'">
+                    <i class="fas fa-boxes"></i> Stock : <strong th:text="${product.availableQuantity}">0</strong> unité(s)
+                    <span th:if="${!product.available}" style="color:#dc2626;display:block;margin-top:0.5rem"><i class="fas fa-exclamation-triangle"></i> Indisponible</span>
+                    <span th:if="${product.available}" style="color:#065f46;display:block;margin-top:0.5rem"><i class="fas fa-check-circle"></i> Disponible</span>
+                </div>
+                <div class="btn-group">
+                    <a th:href="@{/cart/add/{id}(id=${product.id})}"><button class="btn-cart-lg"><i class="fas fa-basket-shopping"></i> Ajouter au panier</button></a>
+                    <a th:href="@{/reserve/{id}(id=${product.id})}" th:if="${product.available}" sec:authorize="isAuthenticated()"><button class="btn-reserve-lg"><i class="fas fa-calendar-plus"></i> Réserver</button></a>
+                    <a th:href="@{/login}" th:if="${product.available and !#authorization.expression('isAuthenticated()')}"><button class="btn-reserve-lg"><i class="fas fa-sign-in-alt"></i> Se connecter</button></a>
+                    <button th:if="${!product.available}" class="btn-reserve-lg disabled" disabled><i class="fas fa-times-circle"></i> Indisponible</button>
+                </div>
+                <a href="/products" class="back-link" style="display:inline-block;margin-top:2rem;color:var(--g700);text-decoration:none"><i class="fas fa-arrow-left"></i> Retour au catalogue</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="footer-bottom" style="border:none;padding:0"><span>&copy; 2026 FloreEvent Location</span><span><a href="/cgu">CGU</a> · <a href="/privacy">Confidentialité</a></span></div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navLinksEl = document.getElementById('navLinks');
+    const navOverlayEl = document.getElementById('navOverlay');
+    function toggleMobileNav() {
+        burgerBtn.classList.toggle('active');
+        navLinksEl.classList.toggle('active');
+        navOverlayEl.classList.toggle('active');
+        document.body.style.overflow = navLinksEl.classList.contains('active') ? 'hidden' : '';
+    }
+    if (burgerBtn) burgerBtn.addEventListener('click', toggleMobileNav);
+    if (navOverlayEl) navOverlayEl.addEventListener('click', toggleMobileNav);
+    if (navLinksEl) navLinksEl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        if (navLinksEl.classList.contains('active')) toggleMobileNav();
+    }));
+    function showToast(message, duration=3000) {
+        const t = document.getElementById('toast');
+        t.textContent = message; t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), duration);
+    }
+    document.querySelectorAll('.btn-cart-lg').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            fetch(btn.closest('a').getAttribute('href'))
+                .then(() => showToast('✅ Ajouté au panier !'))
+                .catch(() => showToast('❌ Erreur'));
+        });
+    });
+</script>
+</body>
+</html>

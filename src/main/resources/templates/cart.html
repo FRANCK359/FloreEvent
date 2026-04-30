@@ -1,0 +1,143 @@
+<!-- cart.html - Panier -->
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Mon Panier - Flore Event Location</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" href="/css/global-style.css"/>
+    <style>
+        .section { padding-top: calc(var(--nav-h) + 2rem); }
+        .page-title { font-family: 'Playfair Display', serif; color: var(--g900); margin-bottom: clamp(1.5rem, 3vw, 2rem); font-size: clamp(1.6rem, 4vw, 2.2rem); }
+        .cart-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+            gap: clamp(1rem, 2.5vw, 2rem);
+        }
+        .cart-container > div:last-child { align-self: start; }
+        .cart-items { background: white; border-radius: var(--radius-xl); padding: clamp(1rem, 2vw, 1.5rem); box-shadow: var(--shadow-md); }
+        .cart-item {
+            display: flex; gap: clamp(0.8rem, 1.5vw, 1rem); padding: clamp(0.8rem, 1.2vw, 1rem) 0;
+            border-bottom: 1px solid var(--g100); align-items: center;
+        }
+        .cart-item:last-child { border-bottom: none; }
+        .cart-item-img {
+            width: clamp(70px, 12vw, 100px); height: clamp(70px, 12vw, 100px);
+            border-radius: var(--radius-lg);
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            display: flex; align-items: center; justify-content: center;
+            font-size: clamp(1.8rem, 3vw, 2.5rem); overflow: hidden; flex-shrink: 0;
+        }
+        .cart-item-img img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-lg); }
+        .cart-item-details { flex: 1; min-width: 0; }
+        .cart-item-name {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(0.95rem, 1.5vw, 1.1rem); font-weight: 700; color: var(--g900);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .cart-item-price { color: var(--g700); font-weight: 600; font-size: clamp(0.85rem, 1.2vw, 0.95rem); }
+        .cart-item-remove { color: #ef4444; background: none; border: none; cursor: pointer; font-size: 1.2rem; transition: var(--transition); padding: 0.5rem; }
+        .cart-item-remove:hover { transform: scale(1.1); }
+        .cart-summary {
+            background: white; border-radius: var(--radius-xl);
+            padding: clamp(1.2rem, 2.5vw, 1.5rem); box-shadow: var(--shadow-md);
+        }
+        .cart-summary h3 { font-family: 'Playfair Display', serif; color: var(--g900); margin-bottom: 1rem; font-size: clamp(1.1rem, 2vw, 1.3rem); }
+        .summary-line { display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid var(--g100); font-size: clamp(0.88rem, 1.2vw, 0.95rem); }
+        .summary-total { font-size: clamp(1rem, 1.5vw, 1.2rem); font-weight: 700; color: var(--g900); margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--gold); border-bottom: none; }
+        .btn-checkout {
+            background: linear-gradient(135deg, var(--gold), var(--gold-lt)); color: var(--g900);
+            padding: clamp(0.75rem, 1.2vw, 1rem); border: none; border-radius: var(--radius);
+            font-weight: 700; width: 100%; margin-top: 1rem; cursor: pointer;
+            transition: var(--transition); font-size: clamp(0.88rem, 1.3vw, 1rem);
+        }
+        .btn-checkout:hover { transform: translateY(-2px); box-shadow: var(--shadow-gold); }
+        .btn-clear {
+            background: transparent; border: 2px solid #ef4444; color: #ef4444;
+            padding: clamp(0.5rem, 1vw, 0.6rem) clamp(0.8rem, 1.5vw, 1rem);
+            border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition);
+            margin-top: 1rem; width: 100%; font-size: clamp(0.82rem, 1.2vw, 0.9rem);
+        }
+        .btn-clear:hover { background: #ef4444; color: white; }
+        .empty-cart { text-align: center; padding: clamp(2rem, 5vw, 4rem); }
+        .empty-cart-icon { font-size: clamp(3rem, 8vw, 5rem); margin-bottom: 1rem; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/" class="nav-brand"><div class="nav-brand-icon">🌸</div><div class="nav-brand-name">Flore<span>Event</span></div></a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="/">Accueil</a></li><li><a href="/products">Catalogue</a></li>
+        <li><a href="/categories">Catégories</a></li><li><a href="/contact">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+        <a href="/cart" class="nav-cart"><i class="fas fa-shopping-basket"></i><span class="cart-badge" th:text="${session.cartCount != null ? session.cartCount : 0}">0</span></a>
+        <button class="burger" id="burgerBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+<div class="nav-overlay" id="navOverlay"></div>
+
+<section class="section">
+    <div class="container">
+        <h1 class="page-title">Mon Panier</h1>
+
+        <div th:if="${products != null and !products.isEmpty()}">
+            <div class="cart-container">
+                <div class="cart-items">
+                    <div class="cart-item" th:each="product : ${products}">
+                        <div class="cart-item-img">
+                            <img th:if="${product.image != null}" th:src="@{/uploads/{img}(img=${product.image})}" th:alt="${product.name}"/>
+                            <span th:unless="${product.image != null}">🎪</span>
+                        </div>
+                        <div class="cart-item-details">
+                            <div class="cart-item-name"><a th:href="@{/p/{id}(id=${product.id})}" th:text="${product.name}">Produit</a></div>
+                            <div class="cart-item-price" th:text="${'€' + #numbers.formatDecimal(product.displayPrice != null ? product.displayPrice : product.price, 1, 2)} + '/jour'">€0.00/jour</div>
+                        </div>
+                        <a th:href="@{/cart/remove/{id}(id=${product.id})}"><button class="cart-item-remove"><i class="fas fa-trash-alt"></i></button></a>
+                    </div>
+                </div>
+                <div class="cart-summary">
+                    <h3>Résumé</h3>
+                    <div class="summary-line"><span>Total produits</span><span th:text="${count} + ' article(s)'">0</span></div>
+                    <div class="summary-line summary-total"><strong>Total TTC</strong><strong th:text="${'€' + #numbers.formatDecimal(total, 1, 2)}">€0.00</strong></div>
+                    <a th:href="@{/reserve}" sec:authorize="isAuthenticated()"><button class="btn-checkout"><i class="fas fa-calendar-check"></i> Procéder à la réservation</button></a>
+                    <a th:href="@{/login}" sec:authorize="!isAuthenticated()"><button class="btn-checkout"><i class="fas fa-sign-in-alt"></i> Se connecter pour réserver</button></a>
+                    <a th:href="@{/cart/clear}"><button class="btn-clear"><i class="fas fa-trash"></i> Vider le panier</button></a>
+                </div>
+            </div>
+        </div>
+
+        <div th:unless="${products != null and !products.isEmpty()}" class="empty-cart">
+            <div class="empty-cart-icon">🛒</div>
+            <h2 style="font-family:'Playfair Display',serif;margin-bottom:0.5rem">Votre panier est vide</h2>
+            <p style="color:var(--muted)">Découvrez notre catalogue et ajoutez des produits !</p>
+            <a href="/products"><button class="btn-checkout" style="width:auto;padding:0.8rem 2rem;margin-top:1rem">Voir le catalogue</button></a>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="footer-bottom" style="border:none;padding:0"><span>&copy; 2026 FloreEvent Location</span></div>
+</footer>
+
+<script>
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navLinksEl = document.getElementById('navLinks');
+    const navOverlayEl = document.getElementById('navOverlay');
+    function toggleMobileNav() {
+        burgerBtn.classList.toggle('active');
+        navLinksEl.classList.toggle('active');
+        navOverlayEl.classList.toggle('active');
+        document.body.style.overflow = navLinksEl.classList.contains('active') ? 'hidden' : '';
+    }
+    if (burgerBtn) burgerBtn.addEventListener('click', toggleMobileNav);
+    if (navOverlayEl) navOverlayEl.addEventListener('click', toggleMobileNav);
+    if (navLinksEl) navLinksEl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        if (navLinksEl.classList.contains('active')) toggleMobileNav();
+    }));
+</script>
+</body>
+</html>

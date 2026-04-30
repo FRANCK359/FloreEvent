@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Reservation - Flore Event Location</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&amp;family=DM+Sans:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" href="/css/global-style.css"/>
+    <style>
+        .section { padding-top: calc(var(--nav-h) + 2rem); }
+        .page-title {
+            font-family: 'Playfair Display', serif; color: var(--g900);
+            margin-bottom: clamp(1.5rem, 3vw, 2rem);
+            font-size: clamp(1.4rem, 3.5vw, 2rem);
+        }
+        .reservation-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+            gap: clamp(1rem, 2.5vw, 2rem);
+        }
+        .products-list, .reservation-form {
+            background: white; border-radius: var(--radius-xl);
+            padding: clamp(1rem, 2vw, 1.5rem); box-shadow: var(--shadow-md);
+        }
+        .product-item {
+            display: flex; gap: clamp(0.6rem, 1.2vw, 1rem);
+            padding: clamp(0.6rem, 1vw, 1rem) 0;
+            border-bottom: 1px solid var(--g100); align-items: center;
+        }
+        .product-item:last-child { border-bottom: none; }
+        .product-img {
+            width: clamp(60px, 10vw, 80px); height: clamp(60px, 10vw, 80px);
+            border-radius: var(--radius);
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            display: flex; align-items: center; justify-content: center;
+            font-size: clamp(1.5rem, 2.5vw, 2rem); overflow: hidden; flex-shrink: 0;
+        }
+        .product-img img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius); }
+        .product-info { flex: 1; min-width: 0; }
+        .product-name { font-weight: 700; color: var(--g900); font-size: clamp(0.9rem, 1.3vw, 1rem); }
+        .product-price { color: var(--g700); font-weight: 600; font-size: clamp(0.82rem, 1.2vw, 0.9rem); }
+        .product-cat { font-size: 0.8rem; color: var(--muted); }
+        .quantity-control { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+        .quantity-control input {
+            width: 55px; text-align: center; padding: 0.4rem;
+            border: 2px solid var(--g100); border-radius: var(--radius-sm);
+            font-weight: 600; font-size: 0.95rem;
+        }
+        .quantity-control button {
+            background: var(--g700); color: white; border: none;
+            width: 28px; height: 28px; border-radius: var(--radius-sm);
+            cursor: pointer; font-size: 1rem; display: flex;
+            align-items: center; justify-content: center;
+        }
+        .quantity-control button:hover { background: var(--g900); }
+        .quantity-control .max-info { font-size: 0.75rem; color: #888; }
+        .summary {
+            background: #f0fdf4; padding: 1rem; border-radius: var(--radius);
+            margin: 1rem 0;
+        }
+        .summary-line { display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: clamp(0.85rem, 1.2vw, 0.95rem); }
+        .summary-total {
+            font-size: clamp(1.1rem, 2vw, 1.3rem); font-weight: 800; color: var(--g900);
+            border-top: 2px solid var(--gold); padding-top: 0.8rem; margin-top: 0.5rem;
+        }
+        .price-breakdown { font-size: 0.8rem; color: var(--muted); padding: 0.3rem 0; line-height: 1.4; word-break: break-word; }
+        .days-display {
+            font-size: 0.9rem; color: var(--g700); font-weight: 600;
+            text-align: center; padding: 0.5rem; background: #d1fae5;
+            border-radius: var(--radius-sm); margin-bottom: 0.5rem;
+        }
+        .days-display.invalid { background: #fef2f2; color: var(--red, #ef4444); }
+        .btn-submit {
+            background: linear-gradient(135deg, var(--g700), var(--g600)); color: white;
+            width: 100%; padding: clamp(0.8rem, 1.2vw, 1rem); border: none;
+            border-radius: var(--radius); font-weight: 700;
+            font-size: clamp(0.88rem, 1.3vw, 1rem); cursor: pointer;
+            transition: var(--transition); margin-top: 1rem;
+        }
+        .btn-submit:hover:not(:disabled) { transform: translateY(-2px); }
+        .btn-submit:disabled { background: #9ca3af; cursor: not-allowed; transform: none; opacity: 0.7; }
+        .delivery-info {
+            background: #f0fdf4; padding: 1rem; border-radius: var(--radius);
+            margin: 1rem 0; border-left: 4px solid var(--g600);
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/dashboard" class="nav-brand"><div class="nav-brand-icon">&#x1F33F;</div><div class="nav-brand-name">Flore<span>Event</span></div></a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="/">Accueil</a></li><li><a href="/products">Catalogue</a></li>
+        <li><a href="/reservations">Mes reservations</a></li><li><a href="/profile">Mon profil</a></li>
+    </ul>
+    <div class="nav-right">
+        <a href="/cart" class="nav-cart"><i class="fas fa-shopping-basket"></i><span class="cart-badge" th:text="${session.cartCount != null ? session.cartCount : 0}">0</span></a>
+        <form th:action="@{/logout}" method="post" style="display:inline"><button type="submit" class="btn-nav-login"><i class="fas fa-sign-out-alt"></i></button></form>
+        <button class="burger" id="burgerBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+<div class="nav-overlay" id="navOverlay"></div>
+
+<section class="section">
+    <div class="container">
+        <h1 class="page-title"><i class="fas fa-calendar-check" style="color:var(--gold)"></i> Finaliser ma reservation</h1>
+
+        <div class="reservation-container">
+            <div class="products-list" th:if="${products != null and !products.isEmpty()}">
+                <h3 style="margin-bottom:1rem;color:var(--g900);font-size:clamp(1rem,2vw,1.2rem)">&#x1F4E6; Vos articles</h3>
+                <div th:each="product, iterStat : ${products}" class="product-item" th:if="${product != null}">
+                    <div class="product-img">
+                        <img th:if="${product.image != null}" th:src="@{/uploads/{img}(img=${product.image})}" th:alt="${product.name}"/>
+                        <span th:unless="${product.image != null}">&#x1F33F;</span>
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name" th:text="${product.name}">Nom</div>
+                        <div class="product-price"><span th:text="${#numbers.formatDecimal(product.displayPrice != null ? product.displayPrice : product.price, 1, 2)}">0</span> /jour</div>
+                        <div class="product-cat" th:if="${product.category != null}" th:text="${product.category.name}"></div>
+                        <div class="quantity-control">
+                            <button type="button" th:onclick="'changeQty(' + ${iterStat.index} + ', -1)'">-</button>
+                            <input type="number" th:id="'qty-' + ${iterStat.index}" name="qty" min="1"
+                                   th:max="${isSingleProduct ? availableQuantity : product.availableQuantity}"
+                                   value="1" onchange="updateTotal()"
+                                   th:data-price="${#numbers.formatDecimal(product.displayPrice != null ? product.displayPrice : product.price, 1, 2)}"
+                                   th:data-name="${product.name}"/>
+                            <button type="button" th:onclick="'changeQty(' + ${iterStat.index} + ', 1)'">+</button>
+                            <span class="max-info" th:text="'(max ' + (${isSingleProduct ? availableQuantity : product.availableQuantity}) + ')'">(max 10)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="summary">
+                    <div id="daysDisplay" class="days-display invalid">Selectionnez des dates</div>
+                    <div class="summary-line"><span>Sous-total</span><span id="subtotalAmount">0,00 &#8364;</span></div>
+                    <div class="price-breakdown" id="priceBreakdown"></div>
+                    <div class="summary-line" id="deliverySummaryLine" style="display:none"><span>Livraison</span><span id="deliveryFeeAmount">0,00 &#8364;</span></div>
+                    <div class="summary-total" id="totalSummary"><span>Total TTC</span><span id="totalAmount">0,00 &#8364;</span></div>
+                </div>
+            </div>
+
+            <form class="reservation-form" th:action="@{/reserve}" th:object="${reservation}" method="post" id="reservationForm">
+                <input type="hidden" name="cartItems" th:value="${cartItemsStr}"/>
+                <input type="hidden" name="quantities" id="quantitiesHidden" th:value="${quantitiesStr}"/>
+                <div class="form-row">
+                    <div class="form-group" id="startDateGroup">
+                        <label><i class="fas fa-calendar-alt"></i> Debut *</label>
+                        <input type="date" th:field="*{startDate}" id="startDate" required/>
+                    </div>
+                    <div class="form-group" id="endDateGroup">
+                        <label><i class="fas fa-calendar-check"></i> Fin *</label>
+                        <input type="date" th:field="*{endDate}" id="endDate" required/>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-credit-card"></i> Paiement</label>
+                    <select th:field="*{paymentType}" required>
+                        <option value="PICKUP">&#x1F4B5; Sur place (especes)</option>
+                        <option value="CARD_BANCAIRE">&#x1F4B3; Carte bancaire (Stripe)</option>
+                    </select>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" th:field="*{delivery}" id="deliveryCheckbox"/>
+                    <label for="deliveryCheckbox">&#x1F69A; Livraison souhaitee</label>
+                </div>
+                <div id="deliveryAddressBlock" style="display:none">
+                    <div class="delivery-info"><i class="fas fa-info-circle"></i> Frais : <strong th:text="${#numbers.formatDecimal(deliveryFee, 1, 2)} + ' &#8364;'">25,00 &#8364;</strong></div>
+                    <div class="form-group"><label>Adresse de livraison</label><input type="text" th:field="*{deliveryAddress}" placeholder="Numero, rue, ville"/></div>
+                </div>
+                <button type="submit" class="btn-submit" id="submitBtn" disabled>
+                    <i class="fas fa-lock"></i> Selectionnez les dates
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="footer-bottom" style="border:none;padding:0"><span>&copy; 2026 FloreEvent Location</span></div>
+</footer>
+
+<div id="productData" th:if="${products != null and !products.isEmpty()}"
+     th:data-count="${#lists.size(products)}"
+     th:data-names="${#strings.arrayJoin(products.![name], ',')}"
+     th:data-prices="${#strings.arrayJoin(products.![displayPrice != null ? displayPrice : price], ',')}"></div>
+<div id="productDataEmpty" th:if="${products == null or products.isEmpty()}" data-count="0" data-names="" data-prices=""></div>
+
+<script th:inline="javascript">
+(function() {
+    var productDataEl = document.getElementById('productData') || document.getElementById('productDataEmpty');
+    var productCount = parseInt(productDataEl.getAttribute('data-count'), 10) || 0;
+    var productNames = productCount > 0 ? productDataEl.getAttribute('data-names').split(',') : [];
+    var productPricesRaw = productCount > 0 ? productDataEl.getAttribute('data-prices').split(',') : [];
+    var productPrices = productPricesRaw.map(function(s) { return parseFloat(s.replace(',', '.')); });
+    var deliveryFeeValue = /*[[${deliveryFee}]]*/ 0;
+    var deliveryAvailable = /*[[${deliveryAvailable}]]*/ false;
+
+    var deliveryCheckbox = document.getElementById('deliveryCheckbox');
+    var deliveryBlock = document.getElementById('deliveryAddressBlock');
+    var deliveryFeeAmount = document.getElementById('deliveryFeeAmount');
+    var deliverySummaryLine = document.getElementById('deliverySummaryLine');
+    var totalAmount = document.getElementById('totalAmount');
+    var subtotalAmount = document.getElementById('subtotalAmount');
+    var priceBreakdown = document.getElementById('priceBreakdown');
+    var daysDisplay = document.getElementById('daysDisplay');
+    var startDateInput = document.getElementById('startDate');
+    var endDateInput = document.getElementById('endDate');
+    var quantitiesHidden = document.getElementById('quantitiesHidden');
+    var submitBtn = document.getElementById('submitBtn');
+
+    function setMinDates() {
+        var today = new Date(); today.setHours(0,0,0,0);
+        var todayStr = today.toISOString().split('T')[0];
+        startDateInput.min = todayStr; endDateInput.min = todayStr;
+    }
+    function calculateDays() {
+        if (!startDateInput.value || !endDateInput.value) return 0;
+        var start = new Date(startDateInput.value + 'T00:00:00');
+        var end = new Date(endDateInput.value + 'T00:00:00');
+        var diffDays = Math.round((end.getTime() - start.getTime()) / 86400000);
+        return diffDays > 0 ? diffDays : 0;
+    }
+    function formatFR(num) { return num.toFixed(2).replace('.', ','); }
+
+    window.changeQty = function(index, delta) {
+        var input = document.getElementById('qty-' + index);
+        var max = parseInt(input.max, 10);
+        var val = parseInt(input.value, 10) + delta;
+        if (isNaN(val) || val < 1) val = 1;
+        if (val > max) val = max;
+        input.value = val; updateTotal();
+    };
+
+    function updateTotal() {
+        var days = calculateDays();
+        var hasValidDates = days > 0;
+        var qtyInputs = document.querySelectorAll('input[name="qty"]');
+        if (!hasValidDates) {
+            daysDisplay.className = 'days-display invalid';
+            daysDisplay.textContent = (!startDateInput.value && !endDateInput.value) ? 'Selectionnez des dates' : 'Date de fin invalide';
+            subtotalAmount.textContent = '0,00 \u20AC'; totalAmount.textContent = '0,00 \u20AC';
+            priceBreakdown.textContent = ''; deliverySummaryLine.style.display = 'none';
+            submitBtn.disabled = true; submitBtn.innerHTML = '<i class="fas fa-lock"></i> Selectionnez les dates';
+            return;
+        }
+        daysDisplay.className = 'days-display';
+        daysDisplay.textContent = days + ' jour' + (days > 1 ? 's' : '');
+        var subtotal = 0, breakdownParts = [], quantities = [];
+        for (var i = 0; i < qtyInputs.length; i++) {
+            var input = qtyInputs[i], qty = parseInt(input.value, 10);
+            if (isNaN(qty) || qty < 1) { qty = 1; input.value = 1; }
+            var price = productPrices[i] || 0;
+            var lineTotal = qty * price * days;
+            subtotal += lineTotal; quantities.push(qty);
+            breakdownParts.push((productNames[i]||'') + ': ' + qty + ' x ' + formatFR(price) + ' x ' + days + ' j = ' + formatFR(lineTotal) + ' \u20AC');
+        }
+        quantitiesHidden.value = quantities.join(',');
+        subtotalAmount.textContent = formatFR(subtotal) + ' \u20AC';
+        priceBreakdown.textContent = breakdownParts.join(' | ');
+        var deliverySelected = deliveryCheckbox.checked && deliveryAvailable;
+        var finalTotal = deliverySelected ? subtotal + deliveryFeeValue : subtotal;
+        if (deliverySelected) {
+            deliverySummaryLine.style.display = 'flex';
+            deliveryFeeAmount.textContent = formatFR(deliveryFeeValue) + ' \u20AC';
+        } else { deliverySummaryLine.style.display = 'none'; }
+        totalAmount.textContent = formatFR(finalTotal) + ' \u20AC';
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Confirmer - ' + formatFR(finalTotal) + ' \u20AC';
+    }
+
+    deliveryCheckbox.addEventListener('change', function() {
+        if (deliveryCheckbox.checked && deliveryAvailable) deliveryBlock.style.display = 'block';
+        else { deliveryBlock.style.display = 'none'; deliveryCheckbox.checked = false; }
+        updateTotal();
+    });
+    startDateInput.addEventListener('change', updateTotal);
+    endDateInput.addEventListener('change', updateTotal);
+    if (!deliveryAvailable) { deliveryCheckbox.disabled = true; deliveryCheckbox.checked = false; }
+    setMinDates(); updateTotal();
+})();
+</script>
+
+<script>
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navLinksEl = document.getElementById('navLinks');
+    const navOverlayEl = document.getElementById('navOverlay');
+    function toggleMobileNav() {
+        burgerBtn.classList.toggle('active');
+        navLinksEl.classList.toggle('active');
+        navOverlayEl.classList.toggle('active');
+        document.body.style.overflow = navLinksEl.classList.contains('active') ? 'hidden' : '';
+    }
+    if (burgerBtn) burgerBtn.addEventListener('click', toggleMobileNav);
+    if (navOverlayEl) navOverlayEl.addEventListener('click', toggleMobileNav);
+    if (navLinksEl) navLinksEl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        if (navLinksEl.classList.contains('active')) toggleMobileNav();
+    }));
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!-- products.html - Catalogue des produits -->
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Flore Event Location — Catalogue</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" href="/css/global-style.css"/>
+    <style>
+        .hero-catalog {
+            background: linear-gradient(135deg, #0a1a0f, #064e3b);
+            padding: calc(var(--nav-h) + 3rem) clamp(1rem, 4vw, 2rem) clamp(3rem, 5vw, 5rem);
+            text-align: center; color: white;
+        }
+        .hero-catalog h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2rem, 6vw, 4rem); margin-bottom: 1rem;
+        }
+        .hero-catalog p {
+            font-size: clamp(0.9rem, 1.5vw, 1.1rem); color: var(--g200);
+            max-width: min(600px, 90vw); margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/" class="nav-brand"><div class="nav-brand-icon">🌸</div><div class="nav-brand-name">Flore<span>Event</span></div></a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/products">Catalogue</a></li>
+        <li><a href="/categories">Catégories</a></li>
+        <li><a href="/reviews">Avis</a></li>
+        <li><a href="/contact">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+        <a href="/cart" class="nav-cart"><i class="fas fa-shopping-basket"></i><span class="cart-badge" th:text="${session.cartCount != null ? session.cartCount : 0}">0</span></a>
+        <div th:if="${#authorization.expression('!isAuthenticated()')}" class="nav-auth-btns"><a href="/login"><button class="btn-nav-login">Connexion</button></a></div>
+        <div th:if="${#authorization.expression('!isAuthenticated()')}" class="nav-auth-btns"><a href="/register"><button class="btn-nav-register">S'inscrire</button></a></div>
+        <div class="nav-user-menu" th:if="${#authorization.expression('isAuthenticated()')}">
+            <a href="/dashboard"><div class="nav-avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name,0,1))}">U</div></a>
+            <form th:action="@{/logout}" method="post" style="display:inline"><button type="submit" class="btn-nav-login"><i class="fas fa-sign-out-alt"></i></button></form>
+        </div>
+        <button class="burger" id="burgerBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+<div class="nav-overlay" id="navOverlay"></div>
+
+<section class="hero-catalog">
+    <h1>Notre <span class="gold">Catalogue</span></h1>
+    <p>Découvrez tout notre matériel événementiel pour faire de votre événement un succès</p>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="filters-bar">
+            <div class="filter-group">
+                <label>Catégorie :</label>
+                <select id="categoryFilter" onchange="filterProducts()">
+                    <option value="">Toutes les catégories</option>
+                    <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}" th:selected="${categoryId != null and categoryId == cat.id}"></option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Recherche :</label>
+                <input type="text" id="searchInput" placeholder="Nom du produit..." onkeyup="filterProducts()"/>
+            </div>
+            <button class="btn-filter" onclick="filterProducts()"><i class="fas fa-search"></i> Filtrer</button>
+        </div>
+
+        <div class="products-grid" id="productsGrid">
+            <div class="product-card" th:each="product : ${products}">
+                <a th:href="@{/p/{id}(id=${product.id})}" style="text-decoration:none;color:inherit">
+                <div class="product-image">
+                    <img th:if="${product.image != null}" th:src="@{/uploads/{img}(img=${product.image})}" th:alt="${product.name}"/>
+                    <div th:unless="${product.image != null}" class="product-image-placeholder"><span>🎪</span></div>
+                    <span class="badge-sale" th:if="${product.onSale}">-<span th:text="${product.discountPercent}">0</span>%</span>
+                    <span class="badge-available" th:if="${product.available}">Dispo</span>
+                </div>
+                <div class="product-body">
+                    <div class="product-cat" th:if="${product.category != null}" th:text="${product.category.name}">Catégorie</div>
+                    <div class="product-name" th:text="${product.name}">Nom produit</div>
+                </div>
+                </a>
+                    <div class="product-footer">
+                        <div class="product-price">
+                            <div th:if="${product.onSale}">
+                                <span class="price-original" th:text="${'€' + #numbers.formatDecimal(product.price, 1, 2)}"></span>
+                                <span class="price-main" style="color:var(--gold)" th:text="${'€' + #numbers.formatDecimal(product.displayPrice, 1, 2)}"></span>
+                            </div>
+                            <div th:unless="${product.onSale}"><span class="price-main" th:text="${'€' + #numbers.formatDecimal(product.price, 1, 2)}"></span></div>
+                            <span class="price-unit">/jour</span>
+                        </div>
+                        <div style="display:flex;gap:8px">
+                            <a th:href="@{/cart/add/{id}(id=${product.id})}"><button class="btn-cart"><i class="fas fa-basket-shopping"></i></button></a>
+                            <a th:href="@{/reserve/{id}(id=${product.id})}" sec:authorize="isAuthenticated()"><button class="btn-reserve"><i class="fas fa-calendar-plus"></i> Réserver</button></a>
+                            <a th:href="@{/login}" sec:authorize="!isAuthenticated()"><button class="btn-reserve"><i class="fas fa-calendar-plus"></i> Réserver</button></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${products == null or products.isEmpty()}" style="text-align:center;padding:4rem"><div style="font-size:4rem">📦</div><p>Aucun produit trouvé</p></div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="footer-grid">
+        <div><div class="footer-brand-name">Flore<span>Event</span> Location</div><div class="footer-desc">Spécialiste de la location de matériel événementiel en Seine-et-Marne.</div><div class="footer-social"><a href="https://www.facebook.com/profile.php?id=61582106323692" target="_blank" class="social-btn"><i class="fab fa-facebook-f"></i></a><a href="https://www.instagram.com/floreeventlocation.77000/" target="_blank" class="social-btn"><i class="fab fa-instagram"></i></a></div></div>
+        <div><h4>Navigation</h4><ul class="footer-links"><li><a href="/">Accueil</a></li><li><a href="/products">Catalogue</a></li><li><a href="/categories">Catégories</a></li><li><a href="/contact">Contact</a></li></ul></div>
+        <div><h4>Mon Compte</h4><ul class="footer-links"><li><a href="/register">Créer un compte</a></li><li><a href="/login">Se connecter</a></li><li><a href="/dashboard">Dashboard</a></li></ul></div>
+        <div><h4>Contact</h4><div class="footer-contact-item"><i class="fas fa-envelope"></i><span>tatchoum.nadine@hotmail.com</span></div><div class="footer-contact-item"><i class="fab fa-whatsapp"></i><span>06 73 15 56 39</span></div></div>
+    </div>
+    <div class="footer-bottom"><span>&copy; 2026 FloreEvent Location</span><span><a href="/cgu">CGU</a> · <a href="/privacy">RGPD</a></span></div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    // Burger menu
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navLinksEl = document.getElementById('navLinks');
+    const navOverlayEl = document.getElementById('navOverlay');
+    function toggleMobileNav() {
+        burgerBtn.classList.toggle('active');
+        navLinksEl.classList.toggle('active');
+        navOverlayEl.classList.toggle('active');
+        document.body.style.overflow = navLinksEl.classList.contains('active') ? 'hidden' : '';
+    }
+    if (burgerBtn) burgerBtn.addEventListener('click', toggleMobileNav);
+    if (navOverlayEl) navOverlayEl.addEventListener('click', toggleMobileNav);
+    if (navLinksEl) navLinksEl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        if (navLinksEl.classList.contains('active')) toggleMobileNav();
+    }));
+
+    function filterProducts() {
+        const category = document.getElementById('categoryFilter').value;
+        const search = document.getElementById('searchInput').value;
+        let url = '/products?';
+        if (category) url += 'category=' + category;
+        if (search) url += (category ? '&' : '') + 'search=' + encodeURIComponent(search);
+        window.location.href = url;
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 3000);
+    }
+    document.querySelectorAll('.btn-cart').forEach(btn => btn.addEventListener('click', () => showToast('✅ Ajouté au panier')));
+</script>
+</body>
+</html>

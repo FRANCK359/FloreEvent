@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Admin - Gestion des utilisateurs</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/global-style.css}"/>
+    <style>
+        .page-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
+        .search-bar { display: flex; flex: 1; min-width: 280px; gap: 0.8rem; }
+        .search-bar input { flex: 1; padding: 0.8rem 1rem; border: 2px solid var(--g100); border-radius: var(--radius); font-size: 1rem; font-family: inherit; }
+        .search-bar input:focus { outline: none; border-color: var(--g600); box-shadow: 0 0 0 3px rgba(5,150,105,0.15); }
+        .search-bar button { background: var(--g700); color: white; border: none; padding: 0.8rem 1.5rem; border-radius: var(--radius); cursor: pointer; transition: var(--transition); font-family: inherit; font-weight: 600; white-space: nowrap; }
+        .search-bar button:hover { background: var(--g800); transform: translateY(-2px); }
+        .btn-reset { background: var(--g600); color: white; border: none; padding: 0.8rem 1.2rem; border-radius: var(--radius); cursor: pointer; transition: var(--transition); font-family: inherit; font-weight: 600; }
+        .btn-reset:hover { background: var(--g700); }
+        .badge-blocked { background: #fee2e2; color: #991b1b; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+        .badge-active { background: #d1fae5; color: #065f46; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+        .badge-admin { background: var(--gold); color: var(--g900); padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+        .action-btn { background: none; border: none; cursor: pointer; padding: 0.4rem 0.6rem; border-radius: var(--radius-sm); font-size: 1rem; transition: var(--transition); }
+        .action-btn-block { color: #ef4444; }
+        .action-btn-block:hover { background: #fee2e2; }
+        .action-btn-unblock { color: #10b981; }
+        .action-btn-unblock:hover { background: #d1fae5; }
+        .action-btn-delete { color: #dc2626; }
+        .action-btn-delete:hover { background: #fee2e2; }
+        .sidebar-toggle { display: none; background: none; border: none; color: var(--gold-lt); font-size: 1.4rem; cursor: pointer; padding: 0.3rem; }
+        @media (max-width: 768px) {
+            .sidebar-toggle { display: block; }
+            .page-header { flex-direction: column; align-items: stretch; }
+            .search-bar { min-width: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div style="display:flex;align-items:center;gap:1rem">
+        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Ouvrir le menu"><i class="fas fa-bars"></i></button>
+        <div class="nav-brand-name">Flore<span>Event</span> Admin</div>
+    </div>
+    <form th:action="@{/logout}" method="post" style="display:inline">
+        <button type="submit" class="btn-nav-login"><i class="fas fa-sign-out-alt"></i> Déconnexion</button>
+    </form>
+</nav>
+
+<div class="sidebar" id="sidebar">
+    <a href="/admin"><i class="fas fa-chart-line"></i> Dashboard</a>
+    <a href="/admin/products"><i class="fas fa-box"></i> Produits</a>
+    <a href="/admin/categories"><i class="fas fa-tags"></i> Catégories</a>
+    <a href="/admin/users" class="active"><i class="fas fa-users"></i> Utilisateurs</a>
+    <a href="/admin/reservations"><i class="fas fa-calendar-check"></i> Réservations</a>
+    <a href="/admin/reviews"><i class="fas fa-star"></i> Avis</a>
+</div>
+
+<div class="main-content">
+    <div th:if="${param.success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> Action effectuée avec succès
+    </div>
+
+    <div class="page-header">
+        <form method="get" action="/admin/users" class="search-bar">
+            <input type="text" name="q" placeholder="Rechercher par nom ou email..." th:value="${search}"/>
+            <button type="submit"><i class="fas fa-search"></i> Rechercher</button>
+        </form>
+        <a href="/admin/users"><button class="btn-reset"><i class="fas fa-sync"></i> Réinitialiser</button></a>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nom</th>
+                <th>Email</th>
+                <th>Rôle</th>
+                <th>Statut</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="user : ${users}">
+                <td th:text="${user.id}">1</td>
+                <td th:text="${user.name}">Nom</td>
+                <td th:text="${user.email}">email@test.com</td>
+                <td>
+                    <span th:if="${user.role != null and user.role == 'ADMIN'}" class="badge-admin">Administrateur</span>
+                    <span th:if="${user.role == null or user.role != 'ADMIN'}" class="badge-active">Client</span>
+                </td>
+                <td>
+                    <span th:if="${user.blocked != null and user.blocked}" class="badge-blocked">Bloqué</span>
+                    <span th:if="${user.blocked == null or !user.blocked}" class="badge-active">Actif</span>
+                </td>
+                <td>
+                    <div style="display:flex; gap:0.5rem; flex-wrap: wrap;">
+                        <form th:if="${(user.blocked == null or !user.blocked) and user.role != 'ADMIN'}"
+                              th:action="@{/admin/user/block/{id}(id=${user.id})}" method="post" style="display:inline">
+                            <input type="hidden" name="reason" value="Compte bloqué par administrateur"/>
+                            <button type="submit" class="action-btn action-btn-block" title="Bloquer">
+                                <i class="fas fa-ban"></i>
+                            </button>
+                        </form>
+                        <form th:if="${user.blocked != null and user.blocked}"
+                              th:action="@{/admin/user/unblock/{id}(id=${user.id})}" method="post" style="display:inline">
+                            <button type="submit" class="action-btn action-btn-unblock" title="Débloquer">
+                                <i class="fas fa-unlock-alt"></i>
+                            </button>
+                        </form>
+                        <a th:if="${user.role == null or user.role != 'ADMIN'}"
+                           th:href="@{/admin/user/delete/{id}(id=${user.id})}"
+                           onclick="return confirm('Supprimer définitivement cet utilisateur ? Cette action est irréversible.')">
+                            <button type="button" class="action-btn action-btn-delete" title="Supprimer">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            <tr th:if="${users == null or users.isEmpty()}">
+                <td colspan="6" style="text-align:center; padding:2rem">
+                    <div style="font-size:3rem">👥</div>
+                    <p>Aucun utilisateur trouvé</p>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="nav-overlay" id="sidebarOverlay"></div>
+
+<script>
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    if (sidebarToggle) {
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('active');
+            sidebarOverlay.classList.toggle('active');
+            document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
+        });
+    }
+    if (sidebarOverlay) {
+        sidebarOverlay.addEventListener('click', () => {
+            sidebar.classList.remove('active');
+            sidebarOverlay.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Admin - Catégories</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/global-style.css}"/>
+    <style>
+        .page-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
+        .btn-add { background: linear-gradient(135deg, var(--g700), var(--g600)); color: white; border: none; padding: 0.8rem 1.5rem; border-radius: var(--radius); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: var(--transition); font-family: inherit; font-weight: 600; }
+        .btn-add:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(6,78,59,0.35); }
+        .cat-card-img { height: 160px; overflow: hidden; position: relative; }
+        .cat-card-img img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+        .cat-card-placeholder { width: 100%; height: 100%; background: linear-gradient(135deg, var(--g100), var(--g200)); display: flex; align-items: center; justify-content: center; font-size: 3rem; color: var(--g700); }
+        .cat-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .btn-edit { background: var(--g100); color: var(--g700); border: none; padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); font-family: inherit; font-weight: 600; font-size: 0.85rem; }
+        .btn-edit:hover { background: var(--g200); }
+        .btn-delete { background: #fee2e2; color: #dc2626; border: none; padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); font-family: inherit; font-weight: 600; font-size: 0.85rem; }
+        .btn-delete:hover { background: #fecaca; }
+        .sidebar-toggle { display: none; background: none; border: none; color: var(--gold-lt); font-size: 1.4rem; cursor: pointer; padding: 0.3rem; }
+        @media (max-width: 768px) {
+            .sidebar-toggle { display: block; }
+            .page-header { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div style="display:flex;align-items:center;gap:1rem">
+        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Ouvrir le menu"><i class="fas fa-bars"></i></button>
+        <div class="nav-brand-name">Flore<span>Event</span> Admin</div>
+    </div>
+</nav>
+
+<div class="sidebar" id="sidebar">
+    <a href="/admin"><i class="fas fa-chart-line"></i> Dashboard</a>
+    <a href="/admin/products"><i class="fas fa-box"></i> Produits</a>
+    <a href="/admin/categories" class="active"><i class="fas fa-tags"></i> Catégories</a>
+    <a href="/admin/users"><i class="fas fa-users"></i> Utilisateurs</a>
+    <a href="/admin/reservations"><i class="fas fa-calendar-check"></i> Réservations</a>
+    <a href="/admin/reviews"><i class="fas fa-star"></i> Avis</a>
+</div>
+
+<div class="main-content">
+    <div class="page-header">
+        <h2 style="font-family:'Playfair Display',serif; font-size:clamp(1.3rem,3vw,1.8rem); color:var(--g900);">Catégories</h2>
+        <a href="/admin/category/add"><button class="btn-add"><i class="fas fa-plus"></i> Nouvelle catégorie</button></a>
+    </div>
+
+    <div class="categories-grid" style="grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));">
+        <div class="category-card" th:each="cat : ${categories}">
+            <div class="cat-card-img">
+                <img th:if="${cat.image != null}" th:src="@{/uploads/{img}(img=${cat.image})}" th:alt="${cat.name}"/>
+                <div class="cat-card-placeholder" th:unless="${cat.image != null}"><i class="fas fa-folder-open"></i></div>
+            </div>
+            <div class="cat-body">
+                <div class="cat-name" th:text="${cat.name}">Nom catégorie</div>
+                <div class="cat-count" th:text="${cat.description}">Description</div>
+                <div class="cat-actions mt-1">
+                    <a th:href="@{/admin/category/edit/{id}(id=${cat.id})}"><button class="btn-edit"><i class="fas fa-edit"></i> Modifier</button></a>
+                    <a th:href="@{/admin/category/delete/{id}(id=${cat.id})}" onclick="return confirm('Supprimer cette catégorie ? Les produits resteront sans catégorie.')"><button class="btn-delete"><i class="fas fa-trash"></i> Supprimer</button></a>
+                </div>
+            </div>
+        </div>
+        <div th:if="${categories == null or categories.isEmpty()}" style="grid-column: 1/-1; text-align:center; padding:3rem; color:var(--muted);">
+            <div style="font-size:3rem; margin-bottom:1rem">📁</div>
+            <p>Aucune catégorie trouvée</p>
+        </div>
+    </div>
+</div>
+
+<div class="nav-overlay" id="sidebarOverlay"></div>
+
+<script>
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    if (sidebarToggle) {
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('active');
+            sidebarOverlay.classList.toggle('active');
+            document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
+        });
+    }
+    if (sidebarOverlay) {
+        sidebarOverlay.addEventListener('click', () => {
+            sidebar.classList.remove('active');
+            sidebarOverlay.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+    }
+</script>
+
+</body>
+</html>

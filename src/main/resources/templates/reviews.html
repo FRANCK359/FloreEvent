@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Avis clients - Flore Event Location</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" href="/css/global-style.css"/>
+    <style>
+        .section { padding-top: calc(var(--nav-h) + 2rem); }
+        .hero-reviews {
+            background: linear-gradient(135deg, var(--g800), var(--g900));
+            border-radius: var(--radius-2xl); padding: clamp(2rem, 4vw, 3rem);
+            text-align: center; color: white; margin-bottom: clamp(1.5rem, 3vw, 3rem);
+        }
+        .hero-reviews h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.6rem, 4vw, 2.5rem); margin-bottom: 1rem;
+        }
+        .rating-big {
+            font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 700;
+            color: var(--gold-lt); line-height: 1.2;
+        }
+        .stars-big { font-size: clamp(1.2rem, 2.5vw, 1.5rem); letter-spacing: 0.2rem; color: var(--gold-lt); }
+        .filter-bar {
+            background: white; border-radius: var(--radius-lg);
+            padding: clamp(0.8rem, 1.5vw, 1rem) clamp(1rem, 2vw, 1.5rem);
+            margin-bottom: 2rem; display: flex; flex-wrap: wrap;
+            align-items: center; gap: 1rem; box-shadow: var(--shadow-md);
+        }
+        .filter-select {
+            padding: clamp(0.5rem, 0.8vw, 0.6rem) clamp(0.8rem, 1.2vw, 1rem);
+            border: 2px solid var(--g200); border-radius: var(--radius-sm);
+            font-size: clamp(0.82rem, 1.2vw, 0.9rem); background: white; cursor: pointer;
+            font-family: inherit;
+        }
+        .reviews-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+            gap: clamp(1rem, 2.5vw, 1.5rem); margin-bottom: 2rem;
+        }
+        .review-card {
+            background: white; border-radius: var(--radius-xl);
+            padding: clamp(1.2rem, 2.5vw, 1.5rem); box-shadow: var(--shadow-md);
+            transition: var(--transition);
+        }
+        .review-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); }
+        .review-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
+        .review-product { font-weight: 700; color: var(--g700); font-size: clamp(0.82rem, 1.2vw, 0.9rem); }
+        .review-user { font-weight: 600; color: var(--g900); margin: 0.5rem 0 0.2rem; font-size: clamp(0.88rem, 1.2vw, 0.95rem); }
+        .review-date { font-size: 0.7rem; color: #aaa; }
+        .review-content { color: #333; line-height: 1.6; margin: 1rem 0; font-size: clamp(0.88rem, 1.2vw, 0.95rem); }
+        .admin-reply {
+            background: #f0fdf4; padding: 1rem; border-radius: var(--radius);
+            margin-top: 1rem; border-left: 3px solid var(--g600);
+            font-size: clamp(0.82rem, 1.2vw, 0.9rem);
+        }
+        .admin-reply strong { color: var(--g700); }
+        .write-review {
+            background: white; border-radius: var(--radius-xl);
+            padding: clamp(1.2rem, 2.5vw, 2rem); margin-top: 2rem; box-shadow: var(--shadow-md);
+        }
+        .write-review h3 { font-family: 'Playfair Display', serif; color: var(--g900); margin-bottom: 1.5rem; font-size: clamp(1.1rem, 2vw, 1.4rem); }
+        .btn-submit-review {
+            background: linear-gradient(135deg, var(--g700), var(--g600)); color: white;
+            padding: clamp(0.6rem, 1vw, 0.7rem) clamp(1.2rem, 2vw, 1.5rem);
+            border: none; border-radius: var(--radius-sm); cursor: pointer;
+            font-weight: 600; transition: var(--transition); font-size: clamp(0.85rem, 1.2vw, 0.95rem);
+        }
+        .btn-submit-review:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/" class="nav-brand"><div class="nav-brand-icon">🌸</div><div class="nav-brand-name">Flore<span>Event</span></div></a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="/">Accueil</a></li><li><a href="/products">Catalogue</a></li>
+        <li><a href="/categories">Catégories</a></li><li><a href="/reviews">Avis</a></li>
+        <li><a href="/contact">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+        <a href="/cart" class="nav-cart"><i class="fas fa-shopping-basket"></i><span class="cart-badge" th:text="${session.cartCount != null ? session.cartCount : 0}">0</span></a>
+        <div th:if="${#authorization.expression('!isAuthenticated()')}" class="nav-auth-btns"><a href="/login"><button class="btn-nav-login">Connexion</button></a></div>
+        <div th:if="${#authorization.expression('isAuthenticated()')}">
+            <form th:action="@{/logout}" method="post" style="display:inline"><button type="submit" class="btn-nav-login"><i class="fas fa-sign-out-alt"></i></button></form>
+        </div>
+        <button class="burger" id="burgerBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+<div class="nav-overlay" id="navOverlay"></div>
+
+<section class="section">
+    <div class="container">
+        <div class="hero-reviews">
+            <h1>Ce que pensent nos clients</h1>
+            <div class="rating-big">4.9/5</div>
+            <div class="stars-big">★★★★★</div>
+            <p style="color:var(--g200);margin-top:0.5rem">Basé sur plus de 150 avis clients</p>
+        </div>
+
+        <div class="filter-bar">
+            <label style="font-weight:600;font-size:clamp(0.82rem,1.2vw,0.9rem)">Filtrer par produit :</label>
+            <select id="productFilter" class="filter-select" onchange="filterByProduct()">
+                <option value="">Tous les produits</option>
+                <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}" th:selected="${selectedProductId != null and selectedProductId == p.id}"></option>
+            </select>
+        </div>
+
+        <div class="reviews-grid">
+            <div class="review-card" th:each="review : ${reviews}">
+                <div class="review-header">
+                    <span class="review-product" th:text="${review.product != null ? review.product.name : 'Produit'}">Produit</span>
+                    <div class="stars" th:utext="${#strings.repeat('★', review.rating) + #strings.repeat('☆', 5 - review.rating)}">★★★★★</div>
+                </div>
+                <div class="review-user" th:text="${review.user != null ? review.user.name : 'Client'}">Client</div>
+                <div class="review-date" th:text="${#temporals.format(review.createdAt, 'dd/MM/yyyy')}">01/01/2024</div>
+                <div class="review-content" th:text="${review.content}">Contenu de l'avis</div>
+                <div th:if="${review.adminReply != null}" class="admin-reply">
+                    <strong><i class="fas fa-reply"></i> Réponse de FloreEvent :</strong><br/>
+                    <span th:text="${review.adminReply}"></span>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${reviews == null or reviews.isEmpty()}" class="text-center" style="padding:3rem">
+            <div style="font-size:4rem">⭐</div>
+            <p>Aucun avis pour le moment. Soyez le premier !</p>
+        </div>
+
+        <div class="write-review" sec:authorize="isAuthenticated()">
+            <h3><i class="fas fa-pen"></i> Donnez votre avis</h3>
+            <form th:action="@{/reviews}" method="post">
+                <div class="form-group">
+                    <label>Produit *</label>
+                    <select name="productId" required>
+                        <option value="">Sélectionnez un produit</option>
+                        <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Note *</label>
+                    <select name="rating" required>
+                        <option value="5">★★★★★ (5/5) - Excellent</option>
+                        <option value="4">★★★★☆ (4/5) - Très bien</option>
+                        <option value="3">★★★☆☆ (3/5) - Bien</option>
+                        <option value="2">★★☆☆☆ (2/5) - Moyen</option>
+                        <option value="1">★☆☆☆☆ (1/5) - Décevant</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Votre avis *</label>
+                    <textarea name="content" rows="4" placeholder="Partagez votre expérience..." required></textarea>
+                </div>
+                <button type="submit" class="btn-submit-review"><i class="fas fa-paper-plane"></i> Publier mon avis</button>
+            </form>
+        </div>
+
+        <div class="write-review text-center" sec:authorize="!isAuthenticated()">
+            <p><i class="fas fa-lock"></i> <a href="/login" style="color:var(--g700);text-decoration:underline">Connectez-vous</a> pour laisser un avis</p>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="footer-bottom" style="border:none;padding:0"><span>&copy; 2026 FloreEvent Location</span><span><a href="/cgu">CGU</a> · <a href="/privacy">Confidentialité</a></span></div>
+</footer>
+
+<script>
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navLinksEl = document.getElementById('navLinks');
+    const navOverlayEl = document.getElementById('navOverlay');
+    function toggleMobileNav() {
+        burgerBtn.classList.toggle('active');
+        navLinksEl.classList.toggle('active');
+        navOverlayEl.classList.toggle('active');
+        document.body.style.overflow = navLinksEl.classList.contains('active') ? 'hidden' : '';
+    }
+    if (burgerBtn) burgerBtn.addEventListener('click', toggleMobileNav);
+    if (navOverlayEl) navOverlayEl.addEventListener('click', toggleMobileNav);
+    if (navLinksEl) navLinksEl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        if (navLinksEl.classList.contains('active')) toggleMobileNav();
+    }));
+    function filterByProduct() {
+        const productId = document.getElementById('productFilter').value;
+        window.location.href = productId ? '/reviews?productId=' + productId : '/reviews';
+    }
+</script>
+</body>
+</html>

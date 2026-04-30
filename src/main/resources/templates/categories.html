@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Catégories - Flore Event Location</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" href="/css/global-style.css"/>
+    <style>
+        .hero-cats {
+            background: linear-gradient(135deg, var(--g800), var(--g900));
+            border-radius: var(--radius-2xl);
+            padding: calc(clamp(5rem, 10vw, 8rem)) clamp(1rem, 3vw, 2rem) clamp(3rem, 5vw, 5rem);
+            text-align: center; color: white; margin-bottom: 3rem;
+        }
+        .hero-cats h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 5vw, 3rem); margin-bottom: 1rem;
+        }
+        .hero-cats p { color: var(--g200); font-size: clamp(0.9rem, 1.5vw, 1.1rem); }
+        .cat-desc { color: var(--muted); font-size: clamp(0.8rem, 1.2vw, 0.85rem); line-height: 1.5; margin-bottom: 1rem; }
+        .section { padding-top: 0; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/" class="nav-brand"><div class="nav-brand-icon">🌸</div><div class="nav-brand-name">Flore<span>Event</span></div></a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/products">Catalogue</a></li>
+        <li><a href="/categories">Catégories</a></li>
+        <li><a href="/reviews">Avis</a></li>
+        <li><a href="/contact">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+        <a href="/cart" class="nav-cart"><i class="fas fa-shopping-basket"></i><span class="cart-badge" th:text="${session.cartCount != null ? session.cartCount : 0}">0</span></a>
+        <div th:if="${#authorization.expression('!isAuthenticated()')}" class="nav-auth-btns"><a href="/login"><button class="btn-nav-login">Connexion</button></a></div>
+        <div th:if="${#authorization.expression('isAuthenticated()')}" class="nav-auth-btns"><a href="/dashboard"><button class="btn-nav-login">Mon compte</button></a></div>
+        <button class="burger" id="burgerBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+<div class="nav-overlay" id="navOverlay"></div>
+
+<section class="container" style="padding-top:calc(var(--nav-h) + 2rem)">
+    <div class="hero-cats">
+        <h1>Nos catégories</h1>
+        <p>Découvrez notre matériel événementiel par catégorie</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="categories-grid">
+            <a class="category-card" th:each="cat : ${categories}" th:href="@{/products(category=${cat.id})}" style="text-decoration:none;display:block">
+                <div class="cat-img">
+                    <img th:if="${cat.image != null}" th:src="@{/uploads/{img}(img=${cat.image})}" th:alt="${cat.name}"/>
+                    <div class="cat-img-placeholder" th:if="${cat.image == null}"><i class="fas fa-folder-open"></i></div>
+                </div>
+                <div class="cat-body">
+                    <div class="cat-name" th:text="${cat.name}">Nom catégorie</div>
+                    <div class="cat-desc" th:text="${cat.description}">Description</div>
+                    <div class="cat-count" th:text="${cat.products != null ? cat.products.size() : 0} + ' produit(s)'">0 produits</div>
+                    <div class="cat-arrow"><i class="fas fa-arrow-right"></i></div>
+                </div>
+            </a>
+        </div>
+        <div th:if="${categories == null or categories.isEmpty()}" class="text-center" style="padding:4rem">
+            <div style="font-size:4rem;margin-bottom:1rem">📂</div>
+            <p>Aucune catégorie disponible pour le moment</p>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="footer-grid">
+        <div><div class="footer-brand-name">Flore<span>Event</span> Location</div><div class="footer-desc">Spécialiste de la location de matériel événementiel en Seine-et-Marne.</div></div>
+        <div><h4>Navigation</h4><ul class="footer-links"><li><a href="/">Accueil</a></li><li><a href="/products">Catalogue</a></li><li><a href="/categories">Catégories</a></li><li><a href="/contact">Contact</a></li></ul></div>
+        <div><h4>Mon Compte</h4><ul class="footer-links"><li><a href="/register">Créer un compte</a></li><li><a href="/login">Se connecter</a></li><li><a href="/dashboard">Dashboard</a></li></ul></div>
+        <div><h4>Contact</h4><div class="footer-contact-item"><i class="fas fa-envelope"></i><span>tatchoum.nadine@hotmail.com</span></div><div class="footer-contact-item"><i class="fab fa-whatsapp"></i><span>06 73 15 56 39</span></div></div>
+    </div>
+    <div class="footer-bottom"><span>&copy; 2026 FloreEvent Location</span></div>
+</footer>
+
+<script>
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navLinksEl = document.getElementById('navLinks');
+    const navOverlayEl = document.getElementById('navOverlay');
+    function toggleMobileNav() {
+        burgerBtn.classList.toggle('active');
+        navLinksEl.classList.toggle('active');
+        navOverlayEl.classList.toggle('active');
+        document.body.style.overflow = navLinksEl.classList.contains('active') ? 'hidden' : '';
+    }
+    if (burgerBtn) burgerBtn.addEventListener('click', toggleMobileNav);
+    if (navOverlayEl) navOverlayEl.addEventListener('click', toggleMobileNav);
+    if (navLinksEl) navLinksEl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        if (navLinksEl.classList.contains('active')) toggleMobileNav();
+    }));
+</script>
+</body>
+</html>

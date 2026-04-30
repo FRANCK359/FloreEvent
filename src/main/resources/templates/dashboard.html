@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Mon Dashboard - Flore Event Location</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" href="/css/global-style.css"/>
+    <style>
+        .dash-header {
+            background: linear-gradient(135deg, var(--g800), var(--g900));
+            border-radius: var(--radius-xl); padding: clamp(1.2rem, 3vw, 2rem);
+            color: white; margin-bottom: 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 1rem;
+        }
+        .user-avatar {
+            width: clamp(48px, 8vw, 60px); height: clamp(48px, 8vw, 60px);
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--g600), var(--g400));
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: 700; font-size: clamp(1.2rem, 2.5vw, 1.5rem);
+            border: 3px solid var(--gold); overflow: hidden; flex-shrink: 0;
+        }
+        .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+            gap: clamp(1rem, 2vw, 1.5rem); margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: white; border-radius: var(--radius-lg);
+            padding: clamp(1.2rem, 2.5vw, 1.5rem); text-align: center;
+            box-shadow: var(--shadow-md); transition: var(--transition);
+        }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); }
+        .stat-number {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 900; color: var(--g700);
+        }
+        .stat-label { color: var(--muted); font-size: clamp(0.78rem, 1.2vw, 0.9rem); margin-top: 0.5rem; }
+        .quick-actions { display: flex; gap: clamp(0.6rem, 1.5vw, 1rem); flex-wrap: wrap; margin-top: 2rem; }
+        .btn-action {
+            background: linear-gradient(135deg, var(--g700), var(--g600)); color: white;
+            padding: clamp(0.6rem, 1vw, 0.8rem) clamp(1rem, 2vw, 1.5rem);
+            border-radius: var(--radius); text-decoration: none; font-weight: 600;
+            transition: var(--transition); display: inline-flex; align-items: center; gap: 8px;
+            font-size: clamp(0.82rem, 1.2vw, 0.95rem);
+        }
+        .btn-action:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(6,78,59,0.3); }
+        .section { padding-top: calc(var(--nav-h) + 2rem); }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/" class="nav-brand"><div class="nav-brand-icon">&#x1F33F;</div><div class="nav-brand-name">Flore<span>Event</span></div></a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/products">Catalogue</a></li>
+        <li><a href="/reservations">Mes reservations</a></li>
+        <li><a href="/notifications">Notifications</a></li>
+        <li><a href="/profile">Mon profil</a></li>
+        <li><a href="/contact">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+        <form th:action="@{/logout}" method="post"><button type="submit" class="btn-nav-login"><i class="fas fa-sign-out-alt"></i> Deconnexion</button></form>
+        <button class="burger" id="burgerBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+<div class="nav-overlay" id="navOverlay"></div>
+
+<section class="section">
+    <div class="container">
+        <div class="dash-header">
+            <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+                <a th:href="@{/profile}" class="user-avatar">
+                    <img th:if="${user.photo != null}" th:src="@{/uploads/{img}(img=${user.photo})}" th:alt="${user.name}"/>
+                    <span th:unless="${user.photo != null}" th:text="${#strings.toUpperCase(#strings.substring(user.name,0,1))}">U</span>
+                </a>
+                <div>
+                    <h1 style="font-family:'Playfair Display',serif;font-size:clamp(1.3rem,3vw,1.8rem)">Bonjour, <span th:text="${user.name}">Client</span> !</h1>
+                    <p style="color:var(--g200);font-size:clamp(0.82rem,1.2vw,0.95rem)">Bienvenue sur votre espace client FloreEvent</p>
+                </div>
+            </div>
+            <a href="/profile" class="btn-action" style="background:var(--gold);color:var(--g900)"><i class="fas fa-user-edit"></i> Modifier profil</a>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-number" th:text="${totalReservations}">0</div><div class="stat-label">Total reservations</div></div>
+            <div class="stat-card"><div class="stat-number" style="color:#f59e0b" th:text="${pendingReservations}">0</div><div class="stat-label">En attente</div></div>
+            <div class="stat-card"><div class="stat-number" style="color:var(--g600)" th:text="${paidReservations}">0</div><div class="stat-label">Confirmees</div></div>
+            <div class="stat-card"><div class="stat-number" style="color:#3b82f6" th:text="${returnedReservations}">0</div><div class="stat-label">Retournees</div></div>
+        </div>
+
+        <div class="quick-actions">
+            <a href="/products" class="btn-action"><i class="fas fa-search"></i> Catalogue</a>
+            <a href="/reservations" class="btn-action"><i class="fas fa-calendar-alt"></i> Reservations</a>
+            <a href="/notifications" class="btn-action"><i class="fas fa-bell"></i> Notifications</a>
+            <a href="/contact" class="btn-action"><i class="fas fa-headset"></i> Support</a>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="footer-bottom" style="border:none;padding:0"><span>&copy; 2026 FloreEvent Location</span></div>
+</footer>
+
+<script>
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navLinksEl = document.getElementById('navLinks');
+    const navOverlayEl = document.getElementById('navOverlay');
+    function toggleMobileNav() {
+        burgerBtn.classList.toggle('active');
+        navLinksEl.classList.toggle('active');
+        navOverlayEl.classList.toggle('active');
+        document.body.style.overflow = navLinksEl.classList.contains('active') ? 'hidden' : '';
+    }
+    if (burgerBtn) burgerBtn.addEventListener('click', toggleMobileNav);
+    if (navOverlayEl) navOverlayEl.addEventListener('click', toggleMobileNav);
+    if (navLinksEl) navLinksEl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        if (navLinksEl.classList.contains('active')) toggleMobileNav();
+    }));
+</script>
+</body>
+</html>

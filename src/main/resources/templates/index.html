@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Flore Event Location — Matériel Événementiel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" href="/css/global-style.css"/>
+    <style>
+        .hero { min-height: 100svh; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/" class="nav-brand">
+        <div class="nav-brand-icon">🌸</div>
+        <div class="nav-brand-name">Flore<span>Event</span></div>
+    </a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/products">Catalogue</a></li>
+        <li><a href="/categories">Catégories</a></li>
+        <li><a href="/reviews">Avis</a></li>
+        <li><a href="/contact">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+        <div class="notif-bell" th:if="${#authorization.expression('isAuthenticated()')}" onclick="location.href='/notifications'">
+            <i class="fas fa-bell"></i>
+            <span class="notif-count" id="notifCount" style="display:none">0</span>
+        </div>
+        <a href="/cart" class="nav-cart">
+            <i class="fas fa-shopping-basket"></i>
+            <span class="cart-badge" th:text="${session.cartCount != null ? session.cartCount : 0}">0</span>
+        </a>
+        <div th:if="${#authorization.expression('!isAuthenticated()')}" class="nav-auth-btns">
+            <a href="/login"><button class="btn-nav-login">Connexion</button></a>
+        </div>
+        <div th:if="${#authorization.expression('!isAuthenticated()')}" class="nav-auth-btns">
+            <a href="/register"><button class="btn-nav-register">S'inscrire</button></a>
+        </div>
+        <div class="nav-user-menu" th:if="${#authorization.expression('isAuthenticated()')}">
+            <a href="/dashboard">
+                <div class="nav-avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name,0,1))}">U</div>
+            </a>
+            <a href="/admin" th:if="${#authorization.expression('hasRole(''ADMIN'')')}">
+                <button class="btn-nav-login" style="font-size:0.8rem">Admin</button>
+            </a>
+            <form th:action="@{/logout}" method="post" style="display:inline">
+                <button type="submit" class="btn-nav-login"><i class="fas fa-sign-out-alt"></i></button>
+            </form>
+        </div>
+        <button class="burger" id="burgerBtn" aria-label="Menu">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+</nav>
+<div class="nav-overlay" id="navOverlay"></div>
+
+<section class="hero">
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    <div class="hero-orb hero-orb-3"></div>
+    <div class="hero-particles" id="heroParticles"></div>
+    <div class="hero-badge"><i class="fas fa-star"></i> Spécialiste location événementielle — Seine-et-Marne 77</div>
+    <h1 class="hero-title">Votre Événement,<br><span class="gold">Notre </span><span class="underline-gold">Passion</span></h1>
+    <p class="hero-subtitle">Tables, chaises, tentes, nappes, chafing dish et bien plus encore. Transformez chaque célébration en souvenir inoubliable avec notre matériel de qualité à louer.</p>
+    <div class="hero-cta">
+        <a href="/products"><button class="btn-hero-primary"><i class="fas fa-search"></i> Voir le catalogue</button></a>
+        <a href="/contact"><button class="btn-hero-secondary"><i class="fas fa-envelope"></i> Demander un devis</button></a>
+    </div>
+    <div class="hero-images">
+        <div class="hero-img-card">
+            <th:block th:if="${products != null and !products.isEmpty() and products[0] != null and products[0].image != null}">
+                <img th:src="@{/uploads/{img}(img=${products[0].image})}" alt="Matériel événement"/>
+            </th:block>
+            <div th:if="${products == null or products.isEmpty() or products[0] == null or products[0].image == null}" style="width:100%;height:220px;background:linear-gradient(135deg,#064e3b,#059669);display:flex;align-items:center;justify-content:center;font-size:3.5rem">🪑</div>
+            <div class="hero-img-overlay"><span class="hero-img-label">Mobilier Élégant</span></div>
+        </div>
+        <div class="hero-img-card">
+            <th:block th:if="${products != null and products.size() > 1 and products[1] != null and products[1].image != null}">
+                <img th:src="@{/uploads/{img}(img=${products[1].image})}" alt="Décoration"/>
+            </th:block>
+            <div th:if="${products == null or products.size() <= 1 or products[1] == null or products[1].image == null}" style="width:100%;height:220px;background:linear-gradient(135deg,#d4a017,#f5c842);display:flex;align-items:center;justify-content:center;font-size:3.5rem">🎪</div>
+            <div class="hero-img-overlay"><span class="hero-img-label">Décoration Premium</span></div>
+        </div>
+        <div class="hero-img-card">
+            <th:block th:if="${products != null and products.size() > 2 and products[2] != null and products[2].image != null}">
+                <img th:src="@{/uploads/{img}(img=${products[2].image})}" alt="Événement"/>
+            </th:block>
+            <div th:if="${products == null or products.size() <= 2 or products[2] == null or products[2].image == null}" style="width:100%;height:220px;background:linear-gradient(135deg,#065f46,#34d399);display:flex;align-items:center;justify-content:center;font-size:3.5rem">✨</div>
+            <div class="hero-img-overlay"><span class="hero-img-label">Ambiance Festive</span></div>
+        </div>
+    </div>
+    <div style="display:flex;gap:2rem;flex-wrap:wrap;justify-content:center;animation:fadeSlideUp 1.4s 0.5s ease both">
+        <div style="display:flex;align-items:center;gap:8px;color:var(--g200);font-size:0.85rem"><i class="fas fa-check-circle" style="color:var(--g400)"></i> Livraison rapide</div>
+        <div style="display:flex;align-items:center;gap:8px;color:var(--g200);font-size:0.85rem"><i class="fas fa-check-circle" style="color:var(--g400)"></i> Matériel de qualité</div>
+        <div style="display:flex;align-items:center;gap:8px;color:var(--g200);font-size:0.85rem"><i class="fas fa-check-circle" style="color:var(--g400)"></i> Disponible 7j/7</div>
+        <div style="display:flex;align-items:center;gap:8px;color:var(--g200);font-size:0.85rem"><i class="fas fa-check-circle" style="color:var(--g400)"></i> Tarifs compétitifs</div>
+    </div>
+    <div class="scroll-indicator"><span>DÉCOUVRIR</span><i class="fas fa-chevron-down" style="font-size:0.9rem"></i></div>
+</section>
+
+<section class="stats-ribbon">
+    <div class="stats-inner">
+        <div class="stat-card reveal"><div class="stat-icon"><i class="fas fa-box-open"></i></div><div class="stat-number" data-target="150"><span class="counter">0</span><span class="plus">+</span></div><div class="stat-label">Produits disponibles</div></div>
+        <div class="stat-card reveal"><div class="stat-icon"><i class="fas fa-users"></i></div><div class="stat-number" data-target="500"><span class="counter">0</span><span class="plus">+</span></div><div class="stat-label">Clients satisfaits</div></div>
+        <div class="stat-card reveal"><div class="stat-icon"><i class="fas fa-calendar-check"></i></div><div class="stat-number" data-target="1200"><span class="counter">0</span><span class="plus">+</span></div><div class="stat-label">Événements réussis</div></div>
+        <div class="stat-card reveal"><div class="stat-icon"><i class="fas fa-star"></i></div><div class="stat-number" data-target="49"><span class="counter">0</span><span class="plus">/5</span></div><div class="stat-label">Note moyenne</div></div>
+    </div>
+</section>
+
+<section class="section reveal">
+    <div class="container">
+        <div class="section-header"><span class="section-eyebrow">✨ Sélection</span><h2 class="section-title">Nos Produits Vedettes</h2><p class="section-subtitle">Découvrez notre sélection de matériel événementiel de qualité, soigneusement entretenu pour vos grandes occasions.</p><span class="gold-line"></span></div>
+        <div class="products-grid" th:if="${products != null and !products.isEmpty()}">
+            <div class="product-card" th:each="product : ${products}">
+                <a th:href="@{/p/{id}(id=${product.id})}" style="text-decoration:none;color:inherit">
+                <div class="product-image">
+                    <img th:if="${product.image != null}" th:src="@{/uploads/{img}(img=${product.image})}" th:alt="${product.name}"/>
+                    <div class="product-image-placeholder" th:if="${product.image == null}"><span>🎪</span></div>
+                    <span class="badge-sale" th:if="${product.onSale != null and product.onSale}">-<span th:text="${product.discountPercent != null ? product.discountPercent : 0}">0</span>%</span>
+                    <span class="badge-available" th:if="${product.available != null and product.available}">Dispo</span>
+                </div>
+                <div class="product-body">
+                    <div class="product-cat" th:if="${product.category != null}" th:text="${product.category.name}">Catégorie</div>
+                    <div class="product-name" th:text="${product.name}">Nom du produit</div>
+                </div>
+                </a>
+                    <div class="product-footer">
+                        <div class="product-price">
+                            <div th:if="${product.onSale != null and product.onSale and product.price != null}">
+                                <span class="price-original" th:text="${'€' + #numbers.formatDecimal(product.price, 1, 2)}"></span>
+                                <span class="price-main" style="color:var(--gold)" th:text="${'€' + #numbers.formatDecimal(product.displayPrice != null ? product.displayPrice : product.price, 1, 2)}"></span>
+                            </div>
+                            <div th:if="${product.onSale == null or !product.onSale}">
+                                <span class="price-main" th:text="${'€' + #numbers.formatDecimal(product.price != null ? product.price : 0, 1, 2)}">€0.00</span>
+                            </div>
+                            <span class="price-unit">par jour</span>
+                        </div>
+                        <div style="display:flex;gap:8px">
+                            <a th:href="@{/cart/add/{id}(id=${product.id})}"><button class="btn-cart" title="Ajouter au panier"><i class="fas fa-basket-shopping"></i></button></a>
+                            <a th:href="@{/reserve/{id}(id=${product.id})}" sec:authorize="isAuthenticated()"><button class="btn-reserve"><i class="fas fa-calendar-plus"></i> Réserver</button></a>
+                            <a th:href="@{/login}" sec:authorize="!isAuthenticated()"><button class="btn-reserve"><i class="fas fa-calendar-plus"></i> Réserver</button></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div th:if="${products == null or products.isEmpty()}" style="text-align:center;padding:4rem;color:var(--muted)"><div style="font-size:4rem;margin-bottom:1rem">📦</div><p>Aucun produit disponible pour le moment. Revenez bientôt !</p></div>
+        <div style="text-align:center;margin-top:3rem"><a href="/products"><button class="btn-hero-primary" style="display:inline-flex;gap:8px;align-items:center">Voir tout le catalogue <i class="fas fa-arrow-right"></i></button></a></div>
+    </div>
+</section>
+
+<section class="section section-dark reveal">
+    <div class="container">
+        <div class="section-header"><span class="section-eyebrow">📋 Simple</span><h2 class="section-title">Comment ça fonctionne ?</h2><p class="section-subtitle">Réservez votre matériel en 4 étapes simples et préparez votre événement de rêve.</p><span class="gold-line"></span></div>
+        <div class="steps-grid">
+            <div class="step-card reveal"><div class="step-icon"><i class="fas fa-user-plus"></i></div><div class="step-num">01</div><div class="step-title">Créez votre compte</div><div class="step-text">Inscrivez-vous gratuitement en quelques secondes pour accéder à tout notre catalogue.</div></div>
+            <div class="step-card reveal"><div class="step-icon"><i class="fas fa-search"></i></div><div class="step-num">02</div><div class="step-title">Parcourez le catalogue</div><div class="step-text">Explorez nos produits par catégorie et trouvez le matériel parfait pour votre événement.</div></div>
+            <div class="step-card reveal"><div class="step-icon"><i class="fas fa-calendar-alt"></i></div><div class="step-num">03</div><div class="step-title">Choisissez vos dates</div><div class="step-text">Sélectionnez les dates de location et optez pour la livraison ou le retrait sur place.</div></div>
+            <div class="step-card reveal"><div class="step-icon"><i class="fas fa-credit-card"></i></div><div class="step-num">04</div><div class="step-title">Réglez & profitez</div><div class="step-text">Payez en ligne, en espèces ou par virement. Votre événement peut commencer !</div></div>
+        </div>
+    </div>
+</section>
+
+<section class="section section-alt reveal">
+    <div class="container">
+        <div class="section-header"><span class="section-eyebrow">⭐ Témoignages</span><h2 class="section-title">Ce Que Disent Nos Clients</h2><p class="section-subtitle">La satisfaction de nos clients est notre plus belle récompense.</p><span class="gold-line"></span></div>
+        <div class="reviews-grid">
+            <div class="review-card reveal"><div class="stars">★★★★★</div><div class="review-text">Matériel impeccable pour mon mariage ! Les tables et chaises étaient en parfait état, livraison ponctuelle. Je recommande vivement Flore Event Location.</div><div class="reviewer"><div class="reviewer-avatar">S</div><div><div class="reviewer-name">Sophie M.</div><div class="reviewer-event">Mariage à Melun</div></div></div></div>
+            <div class="review-card reveal"><div class="stars">★★★★★</div><div class="review-text">Service excellent pour notre anniversaire de 80 personnes. Grande variété de produits, prix raisonnables et équipe très professionnelle.</div><div class="reviewer"><div class="reviewer-avatar">T</div><div><div class="reviewer-name">Thomas B.</div><div class="reviewer-event">Anniversaire à Fontainebleau</div></div></div></div>
+            <div class="review-card reveal"><div class="stars">★★★★★</div><div class="review-text">Réservation en ligne très simple et rapide. Matériel de qualité, propre et bien entretenu. Notre soirée d'entreprise était parfaite !</div><div class="reviewer"><div class="reviewer-avatar">A</div><div><div class="reviewer-name">Amina K.</div><div class="reviewer-event">Séminaire d'entreprise</div></div></div></div>
+        </div>
+        <div style="text-align:center;margin-top:2.5rem"><a href="/reviews"><button class="btn-nav-login" style="padding:0.7rem 2rem;font-size:0.95rem;border-radius:12px;border:2px solid var(--g700);color:var(--g700);background:transparent">Voir tous les avis <i class="fas fa-arrow-right"></i></button></a></div>
+    </div>
+</section>
+
+<section class="section reveal" style="padding-top:2rem;padding-bottom:4rem">
+    <div class="container">
+        <div class="cta-banner">
+            <div class="cta-title">Prêt à organiser votre événement&nbsp;? 🎉</div>
+            <div class="cta-subtitle">Contactez-nous dès aujourd'hui ou explorez notre catalogue.<br>Nous livrons dans toute la Seine-et-Marne et les environs.</div>
+            <div class="cta-actions">
+                <a href="/products"><button class="btn-cta-primary"><i class="fas fa-box-open"></i> Voir le catalogue</button></a>
+                <a href="/register"><button class="btn-cta-secondary"><i class="fas fa-user-plus"></i> Créer un compte gratuit</button></a>
+                <a href="/contact"><button class="btn-cta-secondary"><i class="fas fa-phone"></i> Nous contacter</button></a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="footer-grid">
+        <div><div class="footer-brand-name">Flore<span>Event</span> Location</div><div class="footer-desc">Spécialiste de la location de matériel événementiel en Seine-et-Marne. Tables, chaises, tentes, nappes et décoration pour tous vos événements.</div><div class="footer-social"><a href="https://www.facebook.com/profile.php?id=61582106323692" target="_blank" class="social-btn"><i class="fab fa-facebook-f"></i></a><a href="https://www.instagram.com/floreeventlocation.77000/" target="_blank" class="social-btn"><i class="fab fa-instagram"></i></a><a href="https://wa.me/c/33673155639" target="_blank" class="social-btn"><i class="fab fa-whatsapp"></i></a></div></div>
+        <div><h4>Navigation</h4><ul class="footer-links"><li><a href="/">Accueil</a></li><li><a href="/products">Catalogue</a></li><li><a href="/categories">Catégories</a></li><li><a href="/reviews">Avis clients</a></li><li><a href="/contact">Contact</a></li></ul></div>
+        <div><h4>Mon Compte</h4><ul class="footer-links"><li><a href="/register">Créer un compte</a></li><li><a href="/login">Se connecter</a></li><li><a href="/dashboard">Mon tableau de bord</a></li><li><a href="/reservations">Mes réservations</a></li><li><a href="/profile">Mon profil</a></li></ul></div>
+        <div><h4>Contact & Infos</h4><div class="footer-contact-item"><i class="fas fa-map-marker-alt"></i><span>Livry-sur-Seine, 77000</span></div><div class="footer-contact-item"><i class="fas fa-envelope"></i><a href="mailto:tatchoum.nadine@hotmail.com" style="color:var(--g200)">tatchoum.nadine@hotmail.com</a></div><div class="footer-contact-item"><i class="fab fa-whatsapp"></i><a href="https://wa.me/33673155639" style="color:var(--g200)">WhatsApp</a></div><div class="footer-contact-item"><i class="fas fa-clock"></i><span>Lun-Ven 9h–18h</span></div><div style="margin-top:1.5rem;display:flex;gap:8px;flex-wrap:wrap"><a href="/cgu"><span style="background:rgba(212,160,23,0.12);color:var(--gold-lt);padding:0.3rem 0.8rem;border-radius:8px;font-size:0.78rem">CGU</span></a><a href="/privacy"><span style="background:rgba(212,160,23,0.12);color:var(--gold-lt);padding:0.3rem 0.8rem;border-radius:8px;font-size:0.78rem">Confidentialité</span></a></div></div>
+    </div>
+    <div class="footer-bottom"><span>&copy; 2026 FloreEvent Location — Tous droits réservés</span><span>Fait avec <span style="color:var(--gold)">♥</span> en Seine-et-Marne · <a href="/cgu">CGU</a> · <a href="/privacy">RGPD</a></span></div>
+</footer>
+
+<div class="chatbot-fab">
+    <div class="chatbot-window" id="chatWindow">
+        <div class="chat-header"><div class="chat-header-avatar">🤖</div><div class="chat-header-info"><div class="chat-header-name">EventGenius IA</div><div class="chat-status">En ligne</div></div><button onclick="toggleChat()" style="background:none;border:none;color:var(--g200);cursor:pointer;font-size:1.1rem">✕</button></div>
+        <div class="chat-messages" id="chatMessages"><div class="chat-msg bot"><div class="chat-bubble">👋 <strong>Bonjour !</strong> Je suis EventGenius, votre assistant IA.<br><br>Comment puis-je vous aider pour votre événement ? 🎉</div></div></div>
+        <div class="chat-input-area"><input type="text" class="chat-input" id="chatInput" placeholder="Tapez votre message..." onkeypress="if(event.key==='Enter') sendMessage()"/><button class="chat-send" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button></div>
+    </div>
+    <button class="chatbot-btn" onclick="toggleChat()" title="Parler à EventGenius"><i class="fas fa-robot" id="chatIcon"></i></button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    // Burger menu toggle
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navLinksEl = document.getElementById('navLinks');
+    const navOverlayEl = document.getElementById('navOverlay');
+    function toggleMobileNav() {
+        burgerBtn.classList.toggle('active');
+        navLinksEl.classList.toggle('active');
+        navOverlayEl.classList.toggle('active');
+        document.body.style.overflow = navLinksEl.classList.contains('active') ? 'hidden' : '';
+    }
+    if (burgerBtn) burgerBtn.addEventListener('click', toggleMobileNav);
+    if (navOverlayEl) navOverlayEl.addEventListener('click', toggleMobileNav);
+    if (navLinksEl) navLinksEl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        if (navLinksEl.classList.contains('active')) toggleMobileNav();
+    }));
+
+    (function createParticles() {
+        const container = document.getElementById('heroParticles');
+        if (!container) return;
+        const colors = ['rgba(212,160,23,0.6)', 'rgba(52,211,153,0.4)', 'rgba(255,255,255,0.3)'];
+        for (let i = 0; i < 25; i++) {
+            const p = document.createElement('div');
+            const size = Math.random() * 6 + 2;
+            p.className = 'particle';
+            p.style.cssText = `width:${size}px; height:${size}px; left:${Math.random()*100}%; background:${colors[Math.floor(Math.random()*colors.length)]}; animation-duration:${6+Math.random()*10}s; animation-delay:-${Math.random()*12}s;`;
+            container.appendChild(p);
+        }
+    })();
+
+    const revealObs = new IntersectionObserver((entries) => { entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }); }, { threshold: 0.15 });
+    document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+    const counterObs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            const card = entry.target;
+            const numEl = card.querySelector('.counter');
+            if (!numEl || numEl.dataset.animated) return;
+            numEl.dataset.animated = '1';
+            const target = parseInt(card.closest('[data-target]')?.dataset.target || 150);
+            const isDecimal = target === 49;
+            const duration = 1800;
+            const steps = 60;
+            const increment = target / steps;
+            let current = 0;
+            let step = 0;
+            const timer = setInterval(() => {
+                step++;
+                current = Math.min(increment * step, target);
+                if (isDecimal) { numEl.textContent = (current / 10).toFixed(1); }
+                else { numEl.textContent = Math.floor(current).toLocaleString('fr-FR'); }
+                if (step >= steps) { clearInterval(timer); numEl.textContent = isDecimal ? '4.9' : target.toLocaleString('fr-FR'); }
+            }, duration / steps);
+            counterObs.unobserve(card);
+        });
+    }, { threshold: 0.5 });
+    document.querySelectorAll('.stat-card').forEach(c => counterObs.observe(c));
+
+    async function loadNotifCount() {
+        try {
+            const r = await fetch('/api/notifications/count');
+            if (!r.ok) return;
+            const data = await r.json();
+            const badge = document.getElementById('notifCount');
+            if (badge && data.count > 0) { badge.textContent = data.count; badge.style.display = 'flex'; }
+        } catch(e) {}
+    }
+    loadNotifCount();
+
+    function toggleChat() {
+        const win = document.getElementById('chatWindow');
+        const ico = document.getElementById('chatIcon');
+        const open = win.classList.toggle('open');
+        ico.className = open ? 'fas fa-times' : 'fas fa-robot';
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('chatInput');
+        const msg = input.value.trim();
+        if (!msg) return;
+        input.value = '';
+        appendMessage('user', msg);
+        const typing = document.createElement('div');
+        typing.className = 'chat-msg bot'; typing.id = 'typing';
+        typing.innerHTML = '<div class="chat-bubble">💬 <em>EventGenius réfléchit...</em></div>';
+        document.getElementById('chatMessages').appendChild(typing);
+        document.getElementById('chatMessages').scrollTop = 9999;
+        try {
+            const r = await fetch('/chat', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ message: msg }) });
+            const data = await r.json();
+            typing.remove();
+            appendMessage('bot', data.response);
+        } catch(e) { typing.remove(); appendMessage('bot', '⚠️ Une erreur est survenue. Veuillez réessayer.'); }
+    }
+
+    function appendMessage(role, text) {
+        const msgs = document.getElementById('chatMessages');
+        if (!msgs) return;
+        const div = document.createElement('div');
+        div.className = `chat-msg ${role === 'user' ? 'user' : 'bot'}`;
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-bubble';
+        bubble.innerHTML = text;
+        div.appendChild(bubble);
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function showToast(message, duration=3000) {
+        const t = document.getElementById('toast');
+        t.textContent = message;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), duration);
+    }
+    document.querySelectorAll('.btn-cart').forEach(btn => { btn.addEventListener('click', () => showToast('✅ Produit ajouté au panier !')); });
+
+    const navbar = document.querySelector('.navbar');
+    window.addEventListener('scroll', () => { if (window.scrollY > 80) { navbar.style.boxShadow = '0 4px 40px rgba(0,0,0,0.5)'; } else { navbar.style.boxShadow = '0 4px 30px rgba(0,0,0,0.35)'; } });
+</script>
+</body>
+</html>

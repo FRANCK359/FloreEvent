@@ -1,0 +1,145 @@
+<!-- notifications.html - Centre de notifications -->
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Mes notifications - Flore Event Location</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/global-style.css}"/>
+    <style>
+        .page-hero { background: linear-gradient(135deg, var(--g800), var(--g900)); padding: calc(var(--nav-h) + 2rem) clamp(1rem,3vw,2rem) clamp(1.5rem,3vw,2.5rem); color: white; }
+        .page-hero h1 { font-family:'Playfair Display',serif; font-size:clamp(1.5rem,4vw,2.5rem); margin-bottom:0.5rem; }
+        .page-hero p { color:var(--g200); font-size:clamp(0.85rem,1.5vw,1rem); }
+        .notif-item { background: white; border-radius: var(--radius); padding: clamp(0.8rem,1.5vw,1.2rem); display: flex; gap: 1rem; align-items: flex-start; transition: var(--transition); border-left: 4px solid var(--g200); }
+        .notif-item:hover { transform: translateX(4px); }
+        .notif-item.unread { background: #f0fdf4; border-left-color: var(--gold); }
+        .notif-icon { width: 45px; height: 45px; background: var(--g100); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: var(--g700); flex-shrink: 0; }
+        .notif-body { flex: 1; min-width: 0; }
+        .notif-title { font-weight: 700; color: var(--g900); margin-bottom: 0.2rem; }
+        .notif-message { color: var(--muted); font-size: 0.9rem; }
+        .notif-date { font-size: 0.7rem; color: #aaa; margin-top: 0.3rem; }
+        .btn-mark-read { background: none; border: none; color: var(--g700); cursor: pointer; font-size: 0.8rem; font-weight: 600; font-family: inherit; padding: 0.3rem 0; transition: var(--transition); }
+        .btn-mark-read:hover { color: var(--g900); }
+        .btn-mark-all { background: var(--g100); color: var(--g700); padding: 0.5rem 1rem; border-radius: 20px; border: none; cursor: pointer; font-weight: 600; font-family: inherit; transition: var(--transition); }
+        .btn-mark-all:hover { background: var(--g200); }
+        .empty-state { text-align: center; padding: 3rem; color: var(--muted); }
+        .empty-state-icon { font-size: 3rem; margin-bottom: 1rem; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/dashboard" class="nav-brand"><div class="nav-brand-icon">🌿</div><div class="nav-brand-name">Flore<span>Event</span></div></a>
+    <ul class="nav-links">
+        <li><a href="/dashboard">Dashboard</a></li>
+        <li><a href="/products">Catalogue</a></li>
+        <li><a href="/profile">Profil</a></li>
+    </ul>
+    <div class="nav-right">
+        <button class="burger" id="burgerBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+
+<div class="nav-overlay" id="navOverlay"></div>
+
+<div class="nav-links" id="mobileNav" style="display:none">
+    <a href="/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+    <a href="/products"><i class="fas fa-box"></i> Catalogue</a>
+    <a href="/reservations"><i class="fas fa-calendar-check"></i> Mes réservations</a>
+    <a href="/notifications" style="background:var(--g100);color:var(--g900)"><i class="fas fa-bell"></i> Notifications</a>
+    <a href="/profile"><i class="fas fa-user"></i> Profil</a>
+    <form th:action="@{/logout}" method="post" style="margin-top:1rem">
+        <button type="submit" class="btn-nav-login" style="width:100%;text-align:center"><i class="fas fa-sign-out-alt"></i> Déconnexion</button>
+    </form>
+</div>
+
+<div class="page-hero">
+    <div class="container">
+        <h1><i class="fas fa-bell"></i> Mes notifications</h1>
+        <p>Restez informé de l'actualité de vos réservations</p>
+    </div>
+</div>
+
+<section class="section">
+    <div class="container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; flex-wrap:wrap; gap:1rem">
+            <button id="markAllBtn" class="btn-mark-all"><i class="fas fa-check-double"></i> Tout marquer comme lu</button>
+        </div>
+
+        <div id="notificationsList" style="display:flex;flex-direction:column;gap:1rem"></div>
+        <div id="emptyState" class="empty-state" style="display:none">
+            <div class="empty-state-icon">🔔</div>
+            <p>Aucune notification</p>
+        </div>
+    </div>
+</section>
+
+<script>
+    async function loadNotifications() {
+        try {
+            const res = await fetch('/api/notifications');
+            const notifs = await res.json();
+            const container = document.getElementById('notificationsList');
+            const empty = document.getElementById('emptyState');
+            if (!notifs || notifs.length === 0) {
+                container.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            empty.style.display = 'none';
+            container.innerHTML = notifs.map(n => `
+                <div class="notif-item ${!n.isRead ? 'unread' : ''}" data-id="${n.id}">
+                    <div class="notif-icon"><i class="fas fa-${getIcon(n.type)}"></i></div>
+                    <div class="notif-body">
+                        <div class="notif-title">${escapeHtml(n.title)}</div>
+                        <div class="notif-message">${escapeHtml(n.message)}</div>
+                        <div class="notif-date">${new Date(n.createdAt).toLocaleDateString('fr-FR')}</div>
+                        ${!n.isRead ? `<button class="btn-mark-read" onclick="markAsRead(${n.id}, this)">Marquer comme lu</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        } catch(e) { console.error(e); }
+    }
+
+    function getIcon(type) {
+        const icons = { PRODUCT: 'box', RESERVATION: 'calendar-check', PAYMENT: 'credit-card', CANCELLATION: 'times-circle', RETURN: 'undo-alt', DELIVERY: 'truck', FEEDBACK: 'star', GENERAL: 'bell' };
+        return icons[type] || 'bell';
+    }
+
+    function escapeHtml(text) { return text ? text.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}) : ''; }
+
+    async function markAsRead(id, btn) {
+        try { await fetch(`/api/notifications/${id}/read`, { method: 'POST' }); btn.closest('.notif-item').classList.remove('unread'); btn.remove(); } catch(e) {}
+    }
+
+    document.getElementById('markAllBtn')?.addEventListener('click', async () => {
+        try { await fetch('/api/notifications/read-all', { method: 'POST' }); loadNotifications(); } catch(e) {}
+    });
+
+    loadNotifications();
+
+    const burger = document.getElementById('burgerBtn');
+    const mobileNav = document.getElementById('mobileNav');
+    const overlay = document.getElementById('navOverlay');
+    if (burger) {
+        burger.addEventListener('click', () => {
+            burger.classList.toggle('active');
+            mobileNav.classList.toggle('active');
+            overlay.classList.toggle('active');
+            document.body.style.overflow = mobileNav.classList.contains('active') ? 'hidden' : '';
+        });
+    }
+    if (overlay) {
+        overlay.addEventListener('click', () => {
+            burger.classList.remove('active');
+            mobileNav.classList.remove('active');
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+    }
+</script>
+
+</body>
+</html>

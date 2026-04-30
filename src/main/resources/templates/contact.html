@@ -1,0 +1,121 @@
+<!-- contact.html - Formulaire de contact -->
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Contact - Flore Event Location</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" href="/css/global-style.css"/>
+    <style>
+        .section { padding-top: calc(var(--nav-h) + 3rem); }
+        .page-title {
+            font-family: 'Playfair Display', serif;
+            color: var(--g900); margin-bottom: clamp(1.5rem, 3vw, 2rem);
+            text-align: center; font-size: clamp(1.8rem, 5vw, 2.5rem);
+        }
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+            gap: clamp(1.5rem, 3vw, 3rem);
+        }
+        .contact-info {
+            background: white; border-radius: var(--radius-xl);
+            padding: clamp(1.2rem, 2.5vw, 2rem); box-shadow: var(--shadow-md);
+        }
+        .contact-info h2 {
+            font-family: 'Playfair Display', serif; color: var(--g900);
+            margin-bottom: 1rem; font-size: clamp(1.2rem, 2.5vw, 1.5rem);
+        }
+        .info-item {
+            display: flex; align-items: center; gap: 1rem;
+            padding: clamp(0.8rem, 1.2vw, 1rem) 0;
+            border-bottom: 1px solid var(--g100);
+        }
+        .info-item:last-child { border-bottom: none; }
+        .info-icon {
+            width: clamp(40px, 6vw, 50px); height: clamp(40px, 6vw, 50px);
+            background: linear-gradient(135deg, var(--g100), var(--g200));
+            border-radius: var(--radius); display: flex; align-items: center;
+            justify-content: center; font-size: clamp(1rem, 1.8vw, 1.3rem);
+            color: var(--g700); flex-shrink: 0;
+        }
+        .info-item a { color: var(--g700); }
+        .info-item a:hover { color: var(--gold); }
+        .map { margin-top: 2rem; border-radius: var(--radius-lg); overflow: hidden; }
+        .contact-form {
+            background: white; border-radius: var(--radius-xl);
+            padding: clamp(1.2rem, 2.5vw, 2rem); box-shadow: var(--shadow-md);
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/" class="nav-brand"><div class="nav-brand-icon">🌸</div><div class="nav-brand-name">Flore<span>Event</span></div></a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/products">Catalogue</a></li>
+        <li><a href="/categories">Catégories</a></li>
+        <li><a href="/reviews">Avis</a></li>
+        <li><a href="/contact">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+        <a href="/cart" class="nav-cart"><i class="fas fa-shopping-basket"></i></a>
+        <button class="burger" id="burgerBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+<div class="nav-overlay" id="navOverlay"></div>
+
+<section class="section">
+    <div class="container">
+        <h1 class="page-title">Contactez-nous</h1>
+        <div class="contact-grid">
+            <div class="contact-info">
+                <h2><i class="fas fa-map-marker-alt" style="color:var(--gold)"></i> Nous trouver</h2>
+                <div class="info-item"><div class="info-icon"><i class="fas fa-map-pin"></i></div><div><strong>Adresse</strong><br/>Livry-sur-Seine, 77000</div></div>
+                <div class="info-item"><div class="info-icon"><i class="fas fa-phone"></i></div><div><strong>Téléphone</strong><br/><a href="tel:0673155639">06 73 15 56 39</a> (WhatsApp aussi)</div></div>
+                <div class="info-item"><div class="info-icon"><i class="fas fa-envelope"></i></div><div><strong>Email</strong><br/><a href="mailto:tatchoum.nadine@hotmail.com">tatchoum.nadine@hotmail.com</a></div></div>
+                <div class="info-item"><div class="info-icon"><i class="fas fa-clock"></i></div><div><strong>Horaires</strong><br/>Lundi - Vendredi : 9h-18h<br/>Samedi & Dimanche : sur RDV</div></div>
+                <div class="map">
+                    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d10555.123456!2d2.668!3d48.516!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNDjCsDMwJzU3LjYiTiAywrA0MCcwOC44IkU!5e0!3m2!1sfr!2sfr!4v1" width="100%" height="200" style="border:0; border-radius:16px" allowfullscreen="" loading="lazy"></iframe>
+                </div>
+            </div>
+            <div class="contact-form">
+                <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> Votre message a bien été envoyé ! Nous vous répondrons rapidement.</div>
+                <form th:action="@{/contact}" th:object="${message}" method="post">
+                    <div class="form-group"><label>Nom complet *</label><input type="text" th:field="*{name}" required/></div>
+                    <div class="form-group"><label>Email *</label><input type="email" th:field="*{email}" required/></div>
+                    <div class="form-group"><label>Téléphone</label><input type="tel" th:field="*{phone}" placeholder="Optionnel"/></div>
+                    <div class="form-group"><label>Ville</label><input type="text" th:field="*{city}" placeholder="Optionnel"/></div>
+                    <div class="form-group"><label>Message *</label><textarea th:field="*{content}" rows="5" required></textarea></div>
+                    <button type="submit" class="btn-action" style="width:100%;justify-content:center;border:none;cursor:pointer"><i class="fas fa-paper-plane"></i> Envoyer le message</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="footer-bottom" style="border:none;padding:0"><span>&copy; 2026 FloreEvent Location</span><span><a href="/cgu">CGU</a> · <a href="/privacy">Confidentialité</a></span></div>
+</footer>
+
+<script>
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navLinksEl = document.getElementById('navLinks');
+    const navOverlayEl = document.getElementById('navOverlay');
+    function toggleMobileNav() {
+        burgerBtn.classList.toggle('active');
+        navLinksEl.classList.toggle('active');
+        navOverlayEl.classList.toggle('active');
+        document.body.style.overflow = navLinksEl.classList.contains('active') ? 'hidden' : '';
+    }
+    if (burgerBtn) burgerBtn.addEventListener('click', toggleMobileNav);
+    if (navOverlayEl) navOverlayEl.addEventListener('click', toggleMobileNav);
+    if (navLinksEl) navLinksEl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        if (navLinksEl.classList.contains('active')) toggleMobileNav();
+    }));
+</script>
+</body>
+</html>

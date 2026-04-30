@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Paiement réussi - Flore Event Location</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/global-style.css}"/>
+    <style>
+        .success-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+        .success-card { background: white; border-radius: var(--radius-2xl); padding: clamp(2rem,4vw,3rem); text-align: center; max-width: 550px; box-shadow: var(--shadow-lg); }
+        .success-icon { width: 90px; height: 90px; background: linear-gradient(135deg, #635bff, #7a73ff); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; font-size: 2.8rem; color: white; animation: scaleIn 0.5s ease-out; }
+        @keyframes scaleIn { from { transform: scale(0); } to { transform: scale(1); } }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+        .success-icon::after { content: ''; position: absolute; width: 90px; height: 90px; border-radius: 50%; background: rgba(99,91,255,0.2); animation: pulse 2s infinite; }
+    </style>
+</head>
+<body>
+<div class="success-page">
+    <div class="success-card">
+        <div class="success-icon"><i class="fas fa-check"></i></div>
+        <h1 style="font-family:'Playfair Display',serif;color:var(--g900);margin-bottom:0.5rem">Paiement réussi !</h1>
+        <p style="color:var(--g600);font-weight:600;margin-bottom:1rem">Votre paiement par carte bancaire a été traité avec succès via Stripe.</p>
+        <p style="color:var(--muted);margin-bottom:2rem;line-height:1.6">Votre réservation est maintenant confirmée. Vous recevrez un email de confirmation avec tous les détails.</p>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:center">
+            <a href="/reservations" class="btn-reserve"><i class="fas fa-calendar-check"></i> Voir mes réservations</a>
+            <a href="/products" style="background:white;color:var(--g700);padding:0.8rem 2rem;border:2px solid var(--g100);border-radius:var(--radius);font-weight:600;transition:var(--transition);text-decoration:none;display:flex;align-items:center;gap:8px"><i class="fas fa-shopping-bag"></i> Continuer mes achats</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

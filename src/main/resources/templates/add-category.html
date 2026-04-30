@@ -1,0 +1,73 @@
+<!-- add-category.html - Formulaire ajout/modification catégorie -->
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Gestion catégorie - Flore Event Location</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/global-style.css}"/>
+    <style>
+        .sidebar-toggle { display: none; background: none; border: none; color: var(--gold-lt); font-size: 1.4rem; cursor: pointer; padding: 0.3rem; }
+        @media (max-width: 768px) { .sidebar-toggle { display: block; } }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div style="display:flex;align-items:center;gap:1rem">
+        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Ouvrir le menu"><i class="fas fa-bars"></i></button>
+        <div class="nav-brand-name">Flore<span>Event</span> Admin</div>
+    </div>
+</nav>
+
+<div class="sidebar" id="sidebar">
+    <a href="/admin"><i class="fas fa-chart-line"></i> Dashboard</a>
+    <a href="/admin/products"><i class="fas fa-box"></i> Produits</a>
+    <a href="/admin/categories" class="active"><i class="fas fa-tags"></i> Catégories</a>
+    <a href="/admin/users"><i class="fas fa-users"></i> Utilisateurs</a>
+    <a href="/admin/reservations"><i class="fas fa-calendar-check"></i> Réservations</a>
+    <a href="/admin/reviews"><i class="fas fa-star"></i> Avis</a>
+</div>
+
+<div class="main-content">
+    <div class="form-container" style="max-width:600px;margin:0 auto">
+        <h1 style="font-family:'Playfair Display',serif;color:var(--g900);margin-bottom:1.5rem;font-size:clamp(1.3rem,3vw,1.8rem)">
+            <i class="fas fa-tag"></i> <span th:text="${category.id == null ? 'Nouvelle catégorie' : 'Modifier catégorie'}">Catégorie</span>
+        </h1>
+        <form th:action="@{/admin/category/save}" th:object="${category}" method="post" enctype="multipart/form-data">
+            <input type="hidden" th:field="*{id}"/>
+            <div class="form-group"><label>Nom *</label><input type="text" th:field="*{name}" required/></div>
+            <div class="form-group"><label>Description</label><textarea th:field="*{description}" rows="3"></textarea></div>
+            <div class="form-group"><label>Image</label><input type="file" name="file" accept="image/*"/></div>
+            <button type="submit" class="btn-reserve" style="width:100%;justify-content:center"><i class="fas fa-save"></i> Enregistrer</button>
+        </form>
+        <a href="/admin/categories" style="display:inline-block;margin-top:1rem;color:var(--g700);font-weight:600"><i class="fas fa-arrow-left"></i> Retour aux catégories</a>
+    </div>
+</div>
+
+<div class="nav-overlay" id="sidebarOverlay"></div>
+
+<script>
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    if (sidebarToggle) {
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('active');
+            sidebarOverlay.classList.toggle('active');
+            document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
+        });
+    }
+    if (sidebarOverlay) {
+        sidebarOverlay.addEventListener('click', () => {
+            sidebar.classList.remove('active');
+            sidebarOverlay.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+    }
+</script>
+
+</body>
+</html>
