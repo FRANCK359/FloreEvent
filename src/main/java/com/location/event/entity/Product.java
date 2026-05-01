@@ -2,7 +2,7 @@ package com.location.event.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Entity
 @Getter
@@ -21,7 +21,7 @@ public class Product {
     private Double originalPrice;
     private Integer discountPercent;
     private Boolean onSale;
-    private LocalDateTime saleEndDate;
+    private LocalDate saleEndDate;
     private Integer quantity;
     private Integer reservedQuantity;
     private Integer reservedTotalQuantity;
@@ -34,7 +34,7 @@ public class Product {
     public boolean isOnSale() {
         if (onSale == null || !onSale) return false;
         if (saleEndDate == null) return true;
-        return saleEndDate.isAfter(LocalDateTime.now());
+        return saleEndDate.isAfter(LocalDate.now());
     }
 
     @Transient

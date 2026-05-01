@@ -16,7 +16,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findByNameContainingIgnoreCase(String name);
     List<Product> findAllByOrderByIdDesc(Pageable pageable);
     List<Product> findByOnSaleTrue();
-    List<Product> findByOnSaleTrueAndSaleEndDateAfter(java.time.LocalDateTime date);
+    List<Product> findByOnSaleTrueAndSaleEndDateAfter(java.time.LocalDate date);
     
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Product p WHERE p.id = :id")

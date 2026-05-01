@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 @Service
 @RequiredArgsConstructor
@@ -25,7 +25,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> getProductsOnSale() {
-        return productRepository.findByOnSaleTrueAndSaleEndDateAfter(LocalDateTime.now());
+        return productRepository.findByOnSaleTrueAndSaleEndDateAfter(LocalDate.now());
     }
 
     @Override
